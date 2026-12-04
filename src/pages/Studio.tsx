@@ -1184,7 +1184,10 @@ export function Studio() {
           <p className="studio__legal">
             SokeriID renders a static image and writes a passive tag. It is not a medical device, it
             does not call anyone, and it cannot verify your doses. In an emergency, call your local
-            emergency number.
+            emergency number.{" "}
+            <button className="linkbtn" type="button" onClick={() => navigate("/legal")}>
+              Legal &amp; privacy
+            </button>
           </p>
         </main>
 

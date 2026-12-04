@@ -500,6 +500,15 @@ export function Landing() {
             <a href="#nfc">NFC</a>
             <a href="#privacy">Privacy</a>
             <a href="#faq">FAQ</a>
+            <a
+              href={import.meta.env.BASE_URL + "legal"}
+              onClick={(event) => {
+                event.preventDefault();
+                navigate("/legal");
+              }}
+            >
+              Legal &amp; privacy
+            </a>
             <button
               type="button"
               className="linkbtn"
