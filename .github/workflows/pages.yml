@@ -32,13 +32,10 @@ jobs:
       # tests; a broken one should never reach the published site.
       - run: npm test
 
-      # /SokeriID/ is the sub-path GitHub Pages serves this project from.
+      # /SokeriID/ is the sub-path GitHub Pages serves this project from. The
+      # build also writes studio.html, legal.html and 404.html from the shell, so
+      # the deep links answer 200 instead of a 404 that happens to render.
       - run: npm run build:pages
-
-      # Pages answers unknown paths with 404.html, so the shell goes there too:
-      # /SokeriID/studio opens the app instead of a dead end.
-      - name: Add the SPA fallback
-        run: cp dist-pages/index.html dist-pages/404.html
 
       - uses: actions/configure-pages@v5
 

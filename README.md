@@ -189,8 +189,9 @@ layout, which the landing page's template cards use.
 ## Deploy
 
 `.github/workflows/pages.yml` runs on every push to `main`: installs, **runs the tests**, builds with
-`--base=/SokeriID/`, copies `index.html` to `404.html` so `/studio` and `/legal` survive a hard reload
-on Pages, and deploys the artifact. Nothing is pushed to a branch by hand.
+`--base=/SokeriID/` — which also writes `studio.html`, `legal.html` and `404.html` from the same shell,
+so a deep link is a file Pages can serve rather than a 404 that happens to render — and deploys the
+artifact. Nothing is pushed to a branch by hand.
 
 ---
 
@@ -249,15 +250,16 @@ public/
   sw.js           service worker: the app opens with no connection
   manifest.webmanifest
 docs/screenshots/ the images in this README
+scripts/
+  pages-shells.mjs  one shell per route, so Pages answers 200 instead of 404
 ```
 
 ## Limits worth stating plainly
 
-- **The deep links answer with an HTTP 404.** Pages serves this project from `/SokeriID/`, so
-  `/SokeriID/studio` and `/SokeriID/legal` are answered with `404.html` — the app shell — which then
-  renders the right page. The page works and the address is correct, but the status code is a 404:
-  a crawler or a link checker records it as missing, and `curl -I` says the same. Only `/SokeriID/`
-  itself returns 200.
+- **Any other path is still a 404.** `/SokeriID/studio` and `/SokeriID/legal` are real files in the
+  build (`studio.html`, `legal.html`) and answer 200, but every other path — a typo, an old link, a
+  `/SokeriID/foo` — is served `404.html`: the app shell with a 404 status, which opens the landing
+  page. Adding a route means adding one name to `scripts/pages-shells.mjs`.
 - **Web NFC is Android Chrome only.** On iOS the studio can design, export and print, but it cannot
   write a tag — the panel says so instead of failing quietly.
 - **The lock screen is a picture.** It cannot be read aloud, and it disappears if the wallpaper
