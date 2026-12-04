@@ -115,9 +115,17 @@ const SECTIONS: Section[] = [
       <>
         <p>
           The studio measures text contrast against the pixels it actually painted — wallpaper, blur,
-          scrim and tint included — and warns below 4.5:1, the WCAG 2.2 AA threshold for body text. Focus
-          is visible on every control, the interface works from the keyboard, and animation is dropped
-          when the system asks for reduced motion.
+          scrim and tint included — and warns below 4.5:1, the WCAG 2.2 AA threshold for body text.
+          Every control is a native link, button or form field, so Tab reaches it in reading order and
+          Enter or Space activates it. Focus is drawn by one <code>:focus-visible</code> rule — a 2 px
+          outline in the accent colour, offset 3 px — instead of being left to the browser default, and
+          motion and smooth scrolling are switched off under <code>prefers-reduced-motion</code>.
+        </p>
+        <p>
+          This page and the studio were checked at 320 px wide, the narrowest phone in common use: the
+          document does not scroll sideways, and the studio's section navigation scrolls on its own
+          rather than widening the page. That is a check of the specific points above, not an audit
+          against every WCAG success criterion, and no conformance level is claimed.
         </p>
         <p>
           The exported wallpaper is a picture: it cannot be read by a screen reader and cannot be zoomed

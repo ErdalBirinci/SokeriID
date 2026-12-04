@@ -8,13 +8,13 @@ import { useEffect, useState } from "react";
  */
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
-function toHref(route: string): string {
-  return BASE + route;
+export function toHref(route: string, base: string = BASE): string {
+  return base + route;
 }
 
-function toRoute(pathname: string): string {
-  if (BASE && (pathname === BASE || pathname.startsWith(`${BASE}/`))) {
-    return pathname.slice(BASE.length) || "/";
+export function toRoute(pathname: string, base: string = BASE): string {
+  if (base && (pathname === base || pathname.startsWith(`${base}/`))) {
+    return pathname.slice(base.length) || "/";
   }
   return pathname;
 }

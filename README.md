@@ -143,10 +143,13 @@ and it is deliberately blunt about the limits:
   stranger should know.
 - **A lock screen cannot call for help.** It stops working if the wallpaper changes, the battery dies,
   or the image is hidden. In an emergency, call your local emergency number first.
-- **Accessibility is measured, not claimed.** The studio checks the contrast of the pixels it actually
-  painted and warns below 4.5:1 (WCAG 2.2 AA for body text); focus is visible, the interface works from
-  the keyboard, and motion is dropped under `prefers-reduced-motion`. The exported wallpaper is a
-  picture — the tag's text record is the accessible copy.
+- **Accessibility is checked, not certified.** The studio measures the contrast of the pixels it
+  actually painted and warns below 4.5:1 (WCAG 2.2 AA for body text); every control is a native link,
+  button or field, so Tab reaches it and Enter or Space activates it; focus is drawn with a 2 px accent
+  outline, and motion is dropped under `prefers-reduced-motion`. The page was checked at 320 px wide,
+  where the document does not scroll sideways. This is not an audit against all of WCAG and no
+  conformance level is claimed. The exported wallpaper is a picture — the tag's text record is the
+  accessible copy.
 - **GDPR, UK GDPR, CCPA/CPRA:** no collection, so no sale, sharing, profiling or cross-site tracking.
   If you fork this and add a host or analytics, you become the operator of that data.
 
@@ -219,8 +222,9 @@ same code path.
 npm test
 ```
 
-Fifteen tests over the pure functions: NFC payload fitting and priority order, QR length and module
-count, contrast maths, and the card content the templates receive. The workflow runs them before
+Twenty-one tests over the pure functions: NFC payload fitting and priority order, QR length and module
+count, contrast maths, the card content the templates receive, and the router's translation of
+`/SokeriID/…` into app routes. The workflow runs them before
 every deploy.
 
 ## Project layout
@@ -249,6 +253,11 @@ docs/screenshots/ the images in this README
 
 ## Limits worth stating plainly
 
+- **The deep links answer with an HTTP 404.** Pages serves this project from `/SokeriID/`, so
+  `/SokeriID/studio` and `/SokeriID/legal` are answered with `404.html` — the app shell — which then
+  renders the right page. The page works and the address is correct, but the status code is a 404:
+  a crawler or a link checker records it as missing, and `curl -I` says the same. Only `/SokeriID/`
+  itself returns 200.
 - **Web NFC is Android Chrome only.** On iOS the studio can design, export and print, but it cannot
   write a tag — the panel says so instead of failing quietly.
 - **The lock screen is a picture.** It cannot be read aloud, and it disappears if the wallpaper
