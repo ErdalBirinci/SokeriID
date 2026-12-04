@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>SokeriID — LinkedIn card</title>
+    <style>
+      @font-face {
+        font-family: "Inter";
+        src: url("/fonts/inter-latin.woff2") format("woff2");
+        font-weight: 100 900;
+      }
+      @font-face {
+        font-family: "Instrument Serif";
+        src: url("/fonts/instrument-serif-latin.woff2") format("woff2");
+        font-weight: 400;
+      }
+      @font-face {
+        font-family: "Instrument Serif";
+        src: url("/fonts/instrument-serif-italic-latin.woff2") format("woff2");
+        font-weight: 400;
+        font-style: italic;
+      }
+
+      :root {
+        --paper: #f7f4ef;
+        --ink: #11151a;
+        --ink-2: #39414b;
+        --muted: #6d7278;
+        --line: rgba(16, 20, 24, 0.13);
+        --accent: #ff5a3c;
+        --card: #fffdfa;
+        --sans: "Inter", -apple-system, system-ui, sans-serif;
+        --serif: "Instrument Serif", Georgia, serif;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html,
+      body {
+        width: 1200px;
+        height: 1500px;
+        overflow: hidden;
+      }
+
+      body {
+        display: flex;
+        flex-direction: column;
+        padding: 52px 60px 40px;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: var(--sans);
+        font-feature-settings: "ss01" on, "cv11" on;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      /* bar ------------------------------------------------------------ */
+      .bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 22px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 21px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+
+      .brand svg {
+        width: 34px;
+        height: 34px;
+        display: block;
+      }
+
+      .brand small {
+        color: var(--muted);
+        font-size: 16px;
+        font-weight: 450;
+        letter-spacing: 0;
+      }
+
+      .pill {
+        padding: 8px 16px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        color: var(--ink-2);
+        font-size: 15px;
+        letter-spacing: 0.01em;
+      }
+
+      /* hero ----------------------------------------------------------- */
+      .hero {
+        padding: 22px 0 0;
+      }
+
+      .eyebrow {
+        color: var(--muted);
+        font-size: 14px;
+        font-weight: 550;
+        letter-spacing: 0.16em;
+      }
+
+      .eyebrow b {
+        color: var(--accent);
+        font-weight: 600;
+      }
+
+      h1 {
+        margin-top: 14px;
+        max-width: 1000px;
+        font-family: var(--serif);
+        font-size: 80px;
+        font-weight: 400;
+        line-height: 0.98;
+        letter-spacing: -0.025em;
+      }
+
+      h1 em {
+        font-style: italic;
+      }
+
+      /* two columns ---------------------------------------------------- */
+      .body {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 300px;
+        gap: 46px;
+        flex: 1;
+        padding-top: 24px;
+      }
+
+      .lede {
+        color: var(--ink-2);
+        font-size: 22px;
+        line-height: 1.5;
+        letter-spacing: -0.005em;
+      }
+
+      .lede b {
+        color: var(--ink);
+        font-weight: 600;
+      }
+
+      .features {
+        list-style: none;
+        margin-top: 26px;
+        border-top: 1px solid var(--line);
+      }
+
+      .features li {
+        display: grid;
+        grid-template-columns: 42px minmax(0, 1fr);
+        gap: 18px;
+        padding: 12px 0 11px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .features .n {
+        padding-top: 3px;
+        color: var(--accent);
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+      }
+
+      .features h3 {
+        font-size: 22px;
+        font-weight: 620;
+        letter-spacing: -0.012em;
+      }
+
+      .features p {
+        margin-top: 5px;
+        color: var(--ink-2);
+        font-size: 19px;
+        line-height: 1.42;
+      }
+
+      .phone {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .phone .frame {
+        position: relative;
+      }
+
+      .phone img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: 26px;
+        box-shadow:
+          0 1px 0 rgba(255, 255, 255, 0.8) inset,
+          0 26px 50px -22px rgba(16, 20, 24, 0.45),
+          0 0 0 1px rgba(16, 20, 24, 0.09);
+      }
+
+      /* The wallpaper leaves the top third alone so the phone's own clock has
+         somewhere to sit — worth showing, since it looks empty otherwise. */
+      .clock-zone {
+        position: absolute;
+        top: 6%;
+        right: 7%;
+        left: 7%;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        height: 23%;
+        padding-bottom: 10px;
+        border: 1px dashed rgba(255, 255, 255, 0.5);
+        border-radius: 14px;
+      }
+
+      .clock-zone span {
+        padding: 4px 9px;
+        border-radius: 999px;
+        background: rgba(16, 20, 24, 0.32);
+        color: rgba(255, 255, 255, 0.92);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.13em;
+      }
+
+      .phone figcaption {
+        color: var(--muted);
+        font-size: 15px;
+        line-height: 1.45;
+      }
+
+      .phone figcaption b {
+        display: block;
+        margin-bottom: 2px;
+        color: var(--ink-2);
+        font-weight: 600;
+      }
+
+      /* outputs -------------------------------------------------------- */
+      .outputs {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 20px;
+        margin-top: 20px;
+      }
+
+      .out {
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: var(--card);
+      }
+
+      .out img {
+        display: block;
+        width: 100%;
+        height: 166px;
+        object-fit: cover;
+        object-position: top center;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .out .cap {
+        padding: 13px 16px 15px;
+      }
+
+      .out h3 {
+        font-size: 19px;
+        font-weight: 620;
+        letter-spacing: -0.01em;
+      }
+
+      .out p {
+        margin-top: 3px;
+        color: var(--muted);
+        font-size: 16px;
+        line-height: 1.4;
+      }
+
+      /* footer --------------------------------------------------------- */
+      .foot {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 30px;
+        margin-top: 14px;
+        padding-top: 14px;
+        border-top: 1px solid var(--line);
+      }
+
+      .foot .promise {
+        font-size: 19px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+
+      .foot .promise span {
+        color: var(--muted);
+        font-weight: 450;
+      }
+
+      .foot .links {
+        text-align: right;
+        color: var(--ink-2);
+        font-size: 17px;
+        line-height: 1.55;
+      }
+
+      .foot .links b {
+        color: var(--ink);
+        font-weight: 600;
+      }
+
+      .foot .fine {
+        color: var(--muted);
+        font-size: 15px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="bar">
+      <div class="brand">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="9" fill="currentColor" />
+          <path
+            d="M16 6.5c3.9 5.2 6.6 8.6 6.6 11.6a6.6 6.6 0 11-13.2 0c0-3 2.7-6.4 6.6-11.6z"
+            fill="none"
+            stroke="#F8F4EC"
+            stroke-width="2.1"
+            stroke-linejoin="round"
+          />
+          <circle cx="16" cy="18.4" r="2.7" fill="#FF5A3C" />
+        </svg>
+        SokeriID <small>— emergency lock screen &amp; offline NFC medical ID</small>
+      </div>
+      <div class="pill">MIT licensed · open source · not a medical device</div>
+    </header>
+
+    <section class="hero">
+      <p class="eyebrow">TYPE 1 DIABETES <b>·</b> BUILT FOR THE MINUTE YOU CANNOT EXPLAIN YOURSELF</p>
+      <h1>Your lock screen<br /><em>should speak</em> for you.</h1>
+    </section>
+
+    <div class="body">
+      <div>
+        <p class="lede">
+          You are on a pavement, low, and cannot finish a sentence. The person kneeling next to you has
+          your phone and no idea what you need. SokeriID draws <b>one legible medical notice</b> at your
+          phone's exact pixels — the insulin you take, the insulin nobody should give you while you are
+          unconscious, and the people who can answer for you — and writes the same record to a
+          <b>plastic NFC tag</b> that needs no battery, app or signal.
+        </p>
+
+        <ol class="features">
+          <li>
+            <span class="n">01</span>
+            <div>
+              <h3>Lock screen wallpaper</h3>
+              <p>
+                Your phone's own resolution, the clock zone kept clear, contrast measured before anything
+                is exported.
+              </p>
+            </div>
+          </li>
+          <li>
+            <span class="n">02</span>
+            <div>
+              <h3>Offline NFC tag</h3>
+              <p>
+                One NDEF text record on an NTAG213/215/216 sticker. The record fills in priority order
+                and never truncates mid-sentence.
+              </p>
+            </div>
+          </li>
+          <li>
+            <span class="n">03</span>
+            <div>
+              <h3>Wallet card &amp; A4 sheet</h3>
+              <p>
+                85.6 × 54 mm at 300 dpi for a wallet, or eight of them on one page with cut marks for the
+                people who will never write a tag.
+              </p>
+            </div>
+          </li>
+          <li>
+            <span class="n">04</span>
+            <div>
+              <h3>QR fallback</h3>
+              <p>
+                A deliberately short text record on the card, for the iPhones that never read a tag in
+                the background.
+              </p>
+            </div>
+          </li>
+        </ol>
+      </div>
+
+      <figure class="phone">
+        <div class="frame">
+          <img src="../screenshots/lock-screen.png" alt="A generated lock screen" />
+          <div class="clock-zone"><span>CLOCK ZONE · KEPT CLEAR</span></div>
+        </div>
+        <figcaption>
+          <b>1179 × 2556 · Signal template</b>
+          Drawn by the same canvas you approve on screen, so the export is exactly what you saw.
+        </figcaption>
+      </figure>
+    </div>
+
+    <section class="outputs">
+      <article class="out">
+        <img src="../screenshots/wallet-card.png" alt="A wallet card" />
+        <div class="cap">
+          <h3>Wallet card</h3>
+          <p>Credit-card sized, printed or behind a case.</p>
+        </div>
+      </article>
+      <article class="out">
+        <img src="../screenshots/print-sheet.png" alt="An A4 sheet of cards" />
+        <div class="cap">
+          <h3>Print sheet</h3>
+          <p>A4, eight cards, cut marks, one per bag.</p>
+        </div>
+      </article>
+      <article class="out">
+        <img src="../screenshots/studio.png" alt="The studio" />
+        <div class="cap">
+          <h3>The studio</h3>
+          <p>Four templates, live preview, saved in your browser.</p>
+        </div>
+      </article>
+    </section>
+
+    <footer class="foot">
+      <div>
+        <p class="promise">No account. No cloud. No analytics. <span>Opens with no signal.</span></p>
+        <p class="fine">React · TypeScript · Canvas · Web NFC · PWA — the record never leaves the device.</p>
+      </div>
+      <div class="links">
+        <b>erdalbirinci.github.io/SokeriID</b><br />
+        github.com/ErdalBirinci/SokeriID
+      </div>
+    </footer>
+  </body>
+</html>
