@@ -28,6 +28,10 @@ jobs:
 
       - run: npm ci
 
+      # The payload builder, QR sizing and contrast maths are pure functions with
+      # tests; a broken one should never reach the published site.
+      - run: npm test
+
       # /SokeriID/ is the sub-path GitHub Pages serves this project from.
       - run: npm run build:pages
 
