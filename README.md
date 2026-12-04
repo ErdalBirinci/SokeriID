@@ -8,6 +8,8 @@ and writes the same record to an ordinary NFC tag that needs no battery, app or 
 
 Built with React, TypeScript, the HTML5 Canvas API and the Web NFC API. There is no backend.
 
+**Live:** https://erdalbirinci.github.io/SokeriID/ (the studio is at `/studio`)
+
 ---
 
 ## Run it
@@ -17,6 +19,7 @@ npm install
 npm run dev      # http://127.0.0.1:5173
 npm run build    # type-checks, then writes dist/
 npm run preview  # serve the production build
+npm run build:pages  # the GitHub Pages build: base /SokeriID/, writes dist-pages/
 npm test         # payload fitting, QR size, contrast maths, card content
 ```
 
