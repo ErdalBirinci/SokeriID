@@ -228,6 +228,21 @@ count, contrast maths, the card content the templates receive, and the router's 
 `/SokeriID/…` into app routes. The workflow runs them before
 every deploy.
 
+## Screenshots
+
+The images in this README are captured from the running app, not assembled by hand:
+
+```bash
+npm run dev                     # in one shell
+node scripts/docs-shots.mjs     # in another
+```
+
+The script drives an installed Chrome (or Edge) headless over the DevTools protocol and writes the six
+UI screenshots at one width — 1200 px, 390 px for the phone — into `docs/screenshots/`. It uses
+headless Chrome on purpose: the in-app browser panel paints a badge over the page corner, and every
+screenshot taken through it carries that badge into the README. `CHROME_PATH` and `SHOTS_BASE` cover a
+browser or dev server that is not where the script expects.
+
 ## Project layout
 
 ```
@@ -252,6 +267,7 @@ public/
 docs/screenshots/ the images in this README
 scripts/
   pages-shells.mjs  one shell per route, so Pages answers 200 instead of 404
+  docs-shots.mjs    the README screenshots, from headless Chrome
 ```
 
 ## Limits worth stating plainly
