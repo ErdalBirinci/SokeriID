@@ -1,0 +1,7 @@
+node_modules/
+dist/
+dist-pages/
+*.local
+*.tsbuildinfo
+.freebuff/
+.DS_Store

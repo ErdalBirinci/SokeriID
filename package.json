@@ -1,0 +1,28 @@
+{
+  "name": "sokeriid",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "SokeriID — emergency lock screen and offline NFC medical ID for Type 1 Diabetes.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "build:pages": "tsc -b && vite build --base=/SokeriID/ --outDir dist-pages",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc -b --noEmit false --pretty"
+  },
+  "dependencies": {
+    "qrcode-generator": "^2.0.4",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.10",
+    "@types/react-dom": "^19.1.7",
+    "@vitejs/plugin-react": "^4.7.0",
+    "typescript": "^5.9.2",
+    "vite": "^7.1.3",
+    "vitest": "^5.1.2"
+  }
+}
