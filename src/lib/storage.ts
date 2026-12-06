@@ -1,5 +1,6 @@
 import { ACCENTS, DEFAULT_DESIGN, DEFAULT_NFC, DEFAULT_PROFILE } from "../data/presets";
 import type { AppState, Design, NfcSettings, Profile } from "../types";
+import { publicAsset } from "./asset";
 
 const KEY = "sokeriid.state.v1";
 
@@ -18,6 +19,10 @@ function mergeDesign(value: unknown): Design {
     ...DEFAULT_DESIGN,
     ...d,
     accent,
+    wallpaperSrc:
+      typeof d.wallpaperSrc === "string" && d.wallpaperSrc.startsWith("/")
+        ? publicAsset(d.wallpaperSrc)
+        : (d.wallpaperSrc ?? DEFAULT_DESIGN.wallpaperSrc),
     scrim: clamp(Number(d.scrim), 0, 100, DEFAULT_DESIGN.scrim),
     blur: clamp(Number(d.blur), 0, 30, DEFAULT_DESIGN.blur),
     fontScale: clamp(Number(d.fontScale), 0.85, 1.2, DEFAULT_DESIGN.fontScale),
