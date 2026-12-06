@@ -4,6 +4,7 @@ import { Icon, Logo } from "../components/ui";
 import { ACCENTS, DEFAULT_DESIGN, SAMPLE_PROFILE, TEMPLATES } from "../data/presets";
 import { navigate } from "../router";
 import type { Design, TemplateId } from "../types";
+import { publicAsset } from "../lib/asset";
 
 const HERO_DESIGN: Design = {
   ...DEFAULT_DESIGN,
@@ -11,7 +12,7 @@ const HERO_DESIGN: Design = {
   surface: "ink",
   accent: "coral",
   scrim: 66,
-  wallpaperSrc: "/wallpapers/dawn.jpg",
+  wallpaperSrc: publicAsset("/wallpapers/dawn.jpg"),
 };
 
 const HERO_RATIO = 1179 / 2556;
@@ -24,7 +25,7 @@ const TEMPLATE_DESIGNS: Record<TemplateId, Design> = {
     accent: "azure",
     surface: "ink",
     scrim: 62,
-    wallpaperSrc: "/wallpapers/dusk.jpg",
+    wallpaperSrc: publicAsset("/wallpapers/dusk.jpg"),
   },
   split: {
     ...DEFAULT_DESIGN,
@@ -32,7 +33,7 @@ const TEMPLATE_DESIGNS: Record<TemplateId, Design> = {
     accent: "amber",
     surface: "paper",
     scrim: 58,
-    wallpaperSrc: "/wallpapers/dawn.jpg",
+    wallpaperSrc: publicAsset("/wallpapers/dawn.jpg"),
   },
   clarity: {
     ...DEFAULT_DESIGN,
@@ -40,7 +41,7 @@ const TEMPLATE_DESIGNS: Record<TemplateId, Design> = {
     accent: "jade",
     surface: "ink",
     scrim: 74,
-    wallpaperSrc: "/wallpapers/dusk.jpg",
+    wallpaperSrc: publicAsset("/wallpapers/dusk.jpg"),
   },
 };
 
@@ -162,6 +163,7 @@ export function Landing() {
             <a href="#nfc">The tag</a>
             <a href="#privacy">Privacy</a>
             <a href="#faq">FAQ</a>
+            <a href="https://erdalbirinci.github.io/SokeriLabs/">Sokeri Labs</a>
           </nav>
           <div className="nav__actions">
             <span className="nav__note">No account needed</span>

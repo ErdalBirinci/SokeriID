@@ -1,4 +1,5 @@
 import type { AccentId, Design, NfcSettings, Profile, Surface, TagId, TemplateId } from "../types";
+import { publicAsset } from "../lib/asset";
 
 export const ACCENTS: Record<AccentId, { name: string; hex: string }> = {
   coral: { name: "Coral", hex: "#FF5A3C" },
@@ -139,7 +140,7 @@ export const DEFAULT_DESIGN: Design = {
   showFooter: true,
   showGuides: false,
   showQr: false,
-  wallpaperSrc: "/wallpapers/dawn.jpg",
+  wallpaperSrc: publicAsset("/wallpapers/dawn.jpg"),
   wallpaperZoom: 1,
   wallpaperX: 0,
   wallpaperY: 0,
@@ -189,6 +190,6 @@ export const SAMPLE_PROFILE: Profile = {
 };
 
 export const WALLPAPERS = [
-  { src: "/wallpapers/dawn.jpg", name: "Dawn" },
-  { src: "/wallpapers/dusk.jpg", name: "Dusk" },
+  { src: publicAsset("/wallpapers/dawn.jpg"), name: "Dawn" },
+  { src: publicAsset("/wallpapers/dusk.jpg"), name: "Dusk" },
 ];
