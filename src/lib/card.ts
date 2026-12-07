@@ -18,6 +18,40 @@ type Ctx = CanvasRenderingContext2D & { letterSpacing?: string };
 export const CARD_W = 1012;
 export const CARD_H = 638;
 
+/** The facts a wallet card has room for, in the order they are read. */
+export const DECISION_LABELS: readonly string[] = ["BASAL", "BOLUS", "DOCTOR"];
+
+const ALERT_TOP = 244;
+const HEADING_GAP = 28;
+const ROWS_TOP = 16;
+const ROW_GAP = 8;
+/** The footer rule sits at 594: a row that crosses 589 is not drawn. */
+const ROW_FLOOR = 589;
+
+/** Where the row stack starts, given the height of the instruction panel. */
+export function rowHeadingY(alertH: number): number {
+  return ALERT_TOP + alertH + HEADING_GAP;
+}
+
+/**
+ * Stacks rows under the heading and stops at the footer rule. The card is a
+ * fixed 638 px tall, so a row that no longer fits is left off and handed back
+ * to the caller instead of disappearing without a trace.
+ */
+export function placeRows<T extends { h: number }>(
+  rows: T[],
+  headingY: number,
+): { placed: (T & { y: number })[]; dropped: T[] } {
+  const placed: (T & { y: number })[] = [];
+  let y = headingY + ROWS_TOP;
+  for (const row of rows) {
+    if (y + row.h > ROW_FLOOR) break;
+    placed.push({ ...row, y } as T & { y: number });
+    y += row.h + ROW_GAP;
+  }
+  return { placed, dropped: rows.slice(placed.length) };
+}
+
 /**
  * The wallet card: credit-card proportions at 300 dpi, so type sizes are roughly
  * four times their point size. This is the fallback for phones that cannot read a tag.
@@ -128,7 +162,7 @@ export function renderMedicalCard(
 
   const leftX = 48;
   const leftW = 500;
-  const alertY = 244;
+  const alertY = ALERT_TOP;
   const alertTitle = textItem(ctx, content.alertTitle, {
     x: 38,
     maxWidth: leftW - 58,
@@ -197,46 +231,49 @@ export function renderMedicalCard(
   alertInner.draw(0);
   ctx.restore();
 
-  const leftHeadingY = alertY + alertH + 28;
+  const leftHeadingY = rowHeadingY(alertH);
   applyFont(ctx, 15, 800, FONT_STACK, false, 1.9);
   ctx.fillStyle = muted;
   ctx.fillText("INSULIN & DEVICES", leftX, leftHeadingY);
 
   // A wallet card only has room for the three facts that change a decision:
   // the long-acting dose, the mealtime dose, and the clinician.
-  const cardRows = content.rows.filter((row) =>
-    ["BASAL", "BOLUS", "DOCTOR"].includes(row.label),
-  );
+  const cardRows = content.rows
+    .filter((row) => DECISION_LABELS.includes(row.label))
+    .map((row) => {
+      const value = textItem(ctx, row.value, {
+        x: 108,
+        maxWidth: leftW - 108,
+        size: 22,
+        weight: 600,
+        color: ink,
+        lineHeight: 1.25,
+        maxLines: 2,
+      });
+      const label = textItem(ctx, row.label, {
+        maxWidth: 100,
+        size: 15,
+        weight: 800,
+        color: muted,
+        tracking: 1.5,
+        lineHeight: 1.6,
+        maxLines: 1,
+      });
+      return {
+        label: row.label,
+        value,
+        labelItem: label,
+        h: Math.max(label.h, value.h),
+      };
+    });
 
-  let rowY = leftHeadingY + 16;
-  cardRows.forEach((row) => {
-    const value = textItem(ctx, row.value, {
-      x: 108,
-      maxWidth: leftW - 108,
-      size: 22,
-      weight: 600,
-      color: ink,
-      lineHeight: 1.25,
-      maxLines: 2,
-    });
-    const label = textItem(ctx, row.label, {
-      maxWidth: 100,
-      size: 15,
-      weight: 800,
-      color: muted,
-      tracking: 1.5,
-      lineHeight: 1.6,
-      maxLines: 1,
-    });
-    const h = Math.max(label.h, value.h);
-    if (rowY + h > 589) return;
+  for (const row of placeRows(cardRows, leftHeadingY).placed) {
     ctx.save();
     ctx.translate(leftX, 0);
-    label.draw(rowY + (h - label.h) / 2);
-    value.draw(rowY);
+    row.labelItem.draw(row.y + (row.h - row.labelItem.h) / 2);
+    row.value.draw(row.y);
     ctx.restore();
-    rowY += h + 8;
-  });
+  }
 
   /* Right column: who to call ---------------------------------------- */
 
