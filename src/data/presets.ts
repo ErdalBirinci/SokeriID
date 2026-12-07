@@ -108,6 +108,10 @@ export const DEFAULT_PROFILE: Profile = {
   alertBody:
     "Severe low? If I am awake and can swallow: 15 g fast sugar, recheck in 15 min. Call emergency services.",
 
+  altLanguage: "",
+  alertTitleAlt: "",
+  alertBodyAlt: "",
+
   basalName: "",
   basalDose: "",
   basalTime: "",
@@ -163,6 +167,11 @@ export const SAMPLE_PROFILE: Profile = {
   alertTitle: "NO INSULIN IF UNCONSCIOUS",
   alertBody:
     "Severe low? If I am awake and can swallow: 15 g fast sugar, recheck in 15 min. Call emergency services.",
+
+  altLanguage: "Türkçe",
+  alertTitleAlt: "BİLİNCİN KAPALIYSA İNSÜLİN VERME",
+  alertBodyAlt:
+    "Şiddetli düşüş mü? Uyanıksan ve yutabiliyorsan: 15 g hızlı şeker, 15 dakikada bir ölçüm. Acil servisi ara.",
 
   basalName: "Tresiba",
   basalDose: "16 u",

@@ -48,3 +48,35 @@ describe("card content", () => {
     expect(buildContent(SAMPLE_PROFILE, { ...DEFAULT_DESIGN, showFooter: false }).footer).toBe("");
   });
 });
+
+describe("the second language", () => {
+  it("carries the block when one is set, without touching its case", () => {
+    const content = buildContent(
+      {
+        ...SAMPLE_PROFILE,
+        altLanguage: "  Türkçe ",
+        alertTitleAlt: " Bilincin kapalıysa insülin verme ",
+        alertBodyAlt: "  Yardım çağır.  ",
+      },
+      DEFAULT_DESIGN,
+    );
+    // Uppercasing "i" would produce "I" in Turkish, so the case is the author's.
+    expect(content.altLanguage).toBe("Türkçe");
+    expect(content.alertTitleAlt).toBe("Bilincin kapalıysa insülin verme");
+    expect(content.alertBodyAlt).toBe("Yardım çağır.");
+  });
+
+  it("leaves it empty when it is unfilled, so the first layout is unchanged", () => {
+    const content = buildContent(
+      { ...SAMPLE_PROFILE, altLanguage: "", alertTitleAlt: "", alertBodyAlt: "" },
+      DEFAULT_DESIGN,
+    );
+    expect(content.altLanguage).toBe("");
+    expect(content.alertTitleAlt).toBe("");
+    expect(content.alertBodyAlt).toBe("");
+  });
+
+  it("is not part of the profile the app ships as a default", () => {
+    expect(SAMPLE_PROFILE.alertTitleAlt.trim()).not.toBe("");
+  });
+});

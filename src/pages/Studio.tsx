@@ -527,6 +527,33 @@ export function Studio() {
               hint="Keep it under about 220 characters so it survives small screens."
             />
             <div className="row row--2">
+              <TextField
+                label="Second language"
+                value={profile.altLanguage}
+                onChange={(v) => setProfile({ altLanguage: v })}
+                placeholder="Türkçe"
+                maxLength={24}
+                hint="Shown as a small label above the second block."
+              />
+              <TextField
+                label="Headline in that language"
+                value={profile.alertTitleAlt}
+                onChange={(v) => setProfile({ alertTitleAlt: v })}
+                placeholder="BİLİNCİN KAPALIYSA İNSÜLİN VERME"
+                maxLength={48}
+                hint="Rendered in capitals, under the first headline."
+              />
+            </div>
+            <TextArea
+              label="What a helper should do, in that language"
+              value={profile.alertBodyAlt}
+              onChange={(v) => setProfile({ alertBodyAlt: v })}
+              rows={2}
+              maxLength={220}
+              placeholder="Şiddetli düşüş mü? Uyanıksan: 15 g hızlı şeker, 15 dakikada bir ölçüm. Acil servisi ara."
+              hint="Two lines at most on the card, so keep it shorter than the first one."
+            />
+            <div className="row row--2">
               <Toggle
                 label="Footer line"
                 hint="A small line at the bottom of the card: your years with T1D, your clinic, anything stable."

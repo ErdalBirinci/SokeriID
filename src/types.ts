@@ -20,6 +20,11 @@ export interface Profile {
   alertTitle: string;
   alertBody: string;
 
+  /** A second language for the block a stranger has to read. Empty by default. */
+  altLanguage: string;
+  alertTitleAlt: string;
+  alertBodyAlt: string;
+
   basalName: string;
   basalDose: string;
   basalTime: string;
