@@ -1,6 +1,6 @@
-import { useRef } from "react";
+import { useId, useRef } from "react";
 import { useCanvasRenderer, useWallpaper } from "../lib/hooks";
-import { renderLockScreen } from "../lib/render";
+import { buildContent, recordFacts, renderLockScreen } from "../lib/render";
 import type { ContrastReport } from "../lib/render";
 import type { Design, Profile } from "../types";
 
@@ -32,6 +32,7 @@ export function LockCanvas({
   // A new callback on every parent render must not trigger a re-render.
   const subscriber = useRef(onContrast);
   subscriber.current = onContrast;
+  const factsId = useId();
 
   // No subscriber, no sampling: a drag drops the callback and saves the readback.
   const measuring = live && Boolean(onContrast);
@@ -50,16 +51,28 @@ export function LockCanvas({
     [profile, design, image, width, height, live, measuring],
   );
 
+  // The canvas takes pixels; this is the same record as words, for people who
+  // never see the pixels.
+  const facts = recordFacts(buildContent(profile, design));
+
   return (
-    <canvas
-      ref={ref}
-      width={width}
-      height={height}
-      className={className}
-      role="img"
-      aria-label={`Emergency lock screen preview: ${profile.fullName || "unnamed"} — ${
-        design.template
-      } template`}
-    />
+    <>
+      <canvas
+        ref={ref}
+        width={width}
+        height={height}
+        className={className}
+        role="img"
+        aria-label={`Emergency lock screen preview: ${profile.fullName || "unnamed"} — ${
+          design.template
+        } template`}
+        aria-describedby={live ? factsId : undefined}
+      />
+      {live ? (
+        <p id={factsId} className="sr-only">
+          {facts}
+        </p>
+      ) : null}
+    </>
   );
 }

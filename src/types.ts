@@ -46,6 +46,13 @@ export interface Profile {
   doctorPhone: string;
 
   footerNote: string;
+
+  /**
+   * When this record was last checked against the prescription, as
+   * YYYY-MM-DD. A static record nobody has looked at in a year carries a dose
+   * nobody has confirmed.
+   */
+  reviewedAt: string;
 }
 
 export interface Design {
@@ -83,8 +90,26 @@ export interface NfcSettings {
   includeClinical: boolean;
 }
 
+/** Someone else's record, kept in this browser and swapped into the studio. */
+export interface SavedRecord {
+  id: string;
+  label: string;
+  profile: Profile;
+}
+
+export type DrillResult = "pass" | "needs-work";
+
+/** The last time someone handed the locked phone to a stranger and watched. */
+export interface Drill {
+  at: string;
+  result: DrillResult;
+}
+
 export interface AppState {
   profile: Profile;
   design: Design;
   nfc: NfcSettings;
+  /** Records other than the active one; the active record lives in the profile. */
+  records: SavedRecord[];
+  drill: Drill | null;
 }

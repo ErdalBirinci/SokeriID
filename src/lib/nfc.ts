@@ -1,6 +1,6 @@
 import { TAGS } from "../data/presets";
 import type { NfcSettings, Profile } from "../types";
-import { formatBirthday, joinNonEmpty } from "./format";
+import { formatBirthday, formatReviewDate, joinNonEmpty } from "./format";
 
 export interface Payload {
   text: string;
@@ -10,7 +10,29 @@ export interface Payload {
  * Payload
  * ------------------------------------------------------------------ */
 
-export function buildNfcPayload(profile: Profile, nfc: NfcSettings): Payload {
+export interface NfcLine {
+  key: string;
+  /** What this line is, in words a person can weigh before writing the tag. */
+  label: string;
+  text: string;
+}
+
+export interface NfcPlan {
+  text: string;
+  included: NfcLine[];
+  /** Lines that exist in the record but did not fit this tag. */
+  dropped: NfcLine[];
+  /** False when even the essential lines need a bigger tag. */
+  coreFits: boolean;
+  capacity: number;
+}
+
+/**
+ * Fills the tag in priority order and stops at the first line that no longer
+ * fits, so a bigger tag always contains everything a smaller one did. The plan
+ * reports what was left out: someone reading a tag cannot tell what is missing.
+ */
+export function planNfcPayload(profile: Profile, nfc: NfcSettings): NfcPlan {
   const name = profile.fullName.trim() || "Unnamed";
   const capacity = TAGS.find((t) => t.id === nfc.tag)?.capacity ?? 504;
 
@@ -21,11 +43,12 @@ export function buildNfcPayload(profile: Profile, nfc: NfcSettings): Payload {
   ]);
 
   const basal = joinNonEmpty(
-    [profile.basalName, joinNonEmpty([profile.basalDose, profile.basalTime ? `at ${profile.basalTime}` : ""], " ")],
+    [profile.basalName, joinNonEmpty([profile.basalDose, profile.basalTime ? `at ${profile.basalTime}` : ""], " ")].filter(Boolean),
     " · ",
   );
   const bolus = joinNonEmpty([profile.bolusName, profile.bolusDose, profile.bolusNote], " · ");
   const doctor = joinNonEmpty([profile.doctorName, profile.doctorPhone], " ");
+  const reviewed = profile.reviewedAt ? formatReviewDate(profile.reviewedAt) : "";
 
   const contacts = profile.contacts
     .filter((c) => c.name.trim() || c.phone.trim())
@@ -34,42 +57,67 @@ export function buildNfcPayload(profile: Profile, nfc: NfcSettings): Payload {
       `CONTACT: ${joinNonEmpty([joinNonEmpty([c.name, c.relation && `(${c.relation})`], " "), c.phone], " ")}`.trim(),
     );
 
-  const core: string[] = ["SOKERIID · TYPE 1 DIABETES", `NAME: ${name}`];
-  if (identity) core.push(identity);
-  if (profile.alertTitle.trim()) core.push(`!! ${profile.alertTitle.trim().toUpperCase()}`);
-  if (profile.alertBody.trim()) core.push(profile.alertBody.trim());
-  if (basal) core.push(`BASAL: ${basal}`);
-  if (bolus) core.push(`BOLUS: ${bolus}`);
-  core.push(...contacts.slice(0, 2));
+  const core: NfcLine[] = [
+    { key: "id", label: "Type 1 Diabetes", text: "SOKERIID · TYPE 1 DIABETES" },
+    { key: "name", label: "Name", text: `NAME: ${name}` },
+  ];
+  if (identity) core.push({ key: "identity", label: "Blood type, weight, date of birth", text: identity });
+  if (reviewed) core.push({ key: "reviewed", label: "Review date", text: `REVIEWED: ${reviewed}` });
+  if (profile.alertTitle.trim())
+    core.push({ key: "rule", label: "The rule", text: `!! ${profile.alertTitle.trim().toUpperCase()}` });
+  if (profile.alertBody.trim())
+    core.push({ key: "body", label: "What a helper should do", text: profile.alertBody.trim() });
+  if (basal) core.push({ key: "basal", label: "Basal insulin", text: `BASAL: ${basal}` });
+  if (bolus) core.push({ key: "bolus", label: "Bolus insulin", text: `BOLUS: ${bolus}` });
+  contacts.slice(0, 2).forEach((text, index) =>
+    core.push({ key: `contact${index + 1}`, label: `Emergency contact ${index + 1}`, text }),
+  );
 
-  // Optional lines, most decision-changing first. The payload fills the tag
-  // in this order and stops when the next line would overflow.
-  const optional: string[] = [];
-  // A stranger who cannot read the first warning needs this one more than they
-  // need the allergy line, so it goes first and survives the smallest usable tag.
-  if (profile.alertTitleAlt.trim()) optional.push(`!! ${profile.alertTitleAlt.trim()}`);
-  if (profile.alertBodyAlt.trim()) optional.push(profile.alertBodyAlt.trim());
-  if (profile.allergies.trim()) optional.push(`ALLERGIES: ${profile.allergies.trim()}`);
-  if (doctor && nfc.includeClinical) optional.push(`DOCTOR: ${doctor}`);
-  if (profile.cgm.trim()) optional.push(`CGM: ${profile.cgm.trim()}`);
-  if (profile.pump.trim()) optional.push(`PUMP: ${profile.pump.trim()}`);
+  // Optional lines, most decision-changing first: the tag is filled in this
+  // order and stops at the first line that does not fit.
+  const optional: NfcLine[] = [];
+  // Someone who cannot read the first warning needs the second one more than
+  // they need the allergy line, so this survives the smallest usable tag.
+  if (profile.alertTitleAlt.trim())
+    optional.push({ key: "rule-alt", label: "The rule in the second language", text: `!! ${profile.alertTitleAlt.trim()}` });
+  if (profile.alertBodyAlt.trim())
+    optional.push({ key: "body-alt", label: "What to do, in the second language", text: profile.alertBodyAlt.trim() });
+  if (profile.allergies.trim())
+    optional.push({ key: "allergies", label: "Allergies", text: `ALLERGIES: ${profile.allergies.trim()}` });
+  if (doctor && nfc.includeClinical) optional.push({ key: "doctor", label: "Clinician", text: `DOCTOR: ${doctor}` });
+  if (profile.cgm.trim()) optional.push({ key: "cgm", label: "CGM / sensor", text: `CGM: ${profile.cgm.trim()}` });
+  if (profile.pump.trim()) optional.push({ key: "pump", label: "Pump", text: `PUMP: ${profile.pump.trim()}` });
   if (nfc.includeClinical && profile.otherMeds.trim())
-    optional.push(`OTHER MEDS: ${profile.otherMeds.trim()}`);
+    optional.push({ key: "other-meds", label: "Other medication", text: `OTHER MEDS: ${profile.otherMeds.trim()}` });
   if (nfc.includeClinical && profile.conditions.trim())
-    optional.push(`CONDITION: ${profile.conditions.trim()}`);
-  if (contacts[2]) optional.push(contacts[2]);
-  if (profile.footerNote.trim()) optional.push(`NOTE: ${profile.footerNote.trim()}`);
-  optional.push("INSULIN IS FOR HIGHS. NEVER WHEN UNCONSCIOUS OR LOW.");
+    optional.push({ key: "conditions", label: "Conditions", text: `CONDITION: ${profile.conditions.trim()}` });
+  if (contacts[2]) optional.push({ key: "contact3", label: "Third emergency contact", text: contacts[2] });
+  if (profile.footerNote.trim())
+    optional.push({ key: "note", label: "Footer note", text: `NOTE: ${profile.footerNote.trim()}` });
+  optional.push({
+    key: "reminder",
+    label: "Insulin reminder",
+    text: "INSULIN IS FOR HIGHS. NEVER WHEN UNCONSCIOUS OR LOW.",
+  });
 
-  const lines = [...core];
+  const included = [...core];
   for (const line of optional) {
-    if (!fitsTag([...lines, line], capacity)) break;
-    lines.push(line);
+    if (!fitsTag([...included, line].map((entry) => entry.text), capacity)) break;
+    included.push(line);
   }
 
-  return { text: lines.join("\n") };
+  return {
+    text: included.map((line) => line.text).join("\n"),
+    included,
+    dropped: optional.slice(included.length - core.length),
+    coreFits: fitsTag(core.map((line) => line.text), capacity),
+    capacity,
+  };
 }
 
+export function buildNfcPayload(profile: Profile, nfc: NfcSettings): Payload {
+  return { text: planNfcPayload(profile, nfc).text };
+}
 /**
  * The QR is a backup for phones without NFC, so it carries the essentials and
  * stops there: every extra line makes the code denser and harder to scan.

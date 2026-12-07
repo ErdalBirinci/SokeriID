@@ -1,5 +1,5 @@
 import { ACCENTS, DEFAULT_DESIGN, DEFAULT_NFC, DEFAULT_PROFILE } from "../data/presets";
-import type { AppState, Design, NfcSettings, Profile } from "../types";
+import type { AppState, Design, Drill, NfcSettings, Profile, SavedRecord } from "../types";
 import { publicAsset } from "./asset";
 
 const KEY = "sokeriid.state.v1";
@@ -9,6 +9,8 @@ export function initialState(): AppState {
     profile: { ...DEFAULT_PROFILE, contacts: [] },
     design: { ...DEFAULT_DESIGN },
     nfc: { ...DEFAULT_NFC },
+    records: [],
+    drill: null,
   };
 }
 
@@ -47,6 +49,7 @@ function mergeProfile(value: unknown): Profile {
     ...DEFAULT_PROFILE,
     ...p,
     altLanguage: String(p.altLanguage ?? DEFAULT_PROFILE.altLanguage),
+    reviewedAt: String(p.reviewedAt ?? DEFAULT_PROFILE.reviewedAt),
     alertTitleAlt: String(p.alertTitleAlt ?? DEFAULT_PROFILE.alertTitleAlt),
     alertBodyAlt: String(p.alertBodyAlt ?? DEFAULT_PROFILE.alertBodyAlt),
     contacts: contacts.map((c, i) => ({
@@ -65,6 +68,29 @@ function mergeNfc(value: unknown): NfcSettings {
     ...n,
     includeClinical: n.includeClinical !== false,
   };
+}
+
+function mergeRecords(value: unknown): SavedRecord[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .slice(0, 8)
+    .filter((entry) => entry && typeof entry === "object")
+    .map((entry, index) => {
+      const record = entry as Partial<SavedRecord>;
+      const profile = mergeProfile(record.profile);
+      return {
+        id: String(record.id || "r" + index),
+        label: String(record.label || profile.fullName || "Untitled record"),
+        profile,
+      };
+    });
+}
+
+function mergeDrill(value: unknown): Drill | null {
+  if (!value || typeof value !== "object") return null;
+  const drill = value as Partial<Drill>;
+  if (drill.result !== "pass" && drill.result !== "needs-work") return null;
+  return { at: String(drill.at ?? ""), result: drill.result };
 }
 
 export function loadState(): AppState {
@@ -87,6 +113,8 @@ export function serializeState(state: AppState): string {
       profile: state.profile,
       design: state.design,
       nfc: state.nfc,
+      records: state.records,
+      drill: state.drill,
     },
     null,
     2,
@@ -103,6 +131,8 @@ export function parseState(raw: string): AppState {
     profile: mergeProfile(parsed.profile),
     design: mergeDesign(parsed.design),
     nfc: mergeNfc(parsed.nfc),
+    records: mergeRecords(parsed.records),
+    drill: mergeDrill(parsed.drill),
   };
 }
 

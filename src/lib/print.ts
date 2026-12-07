@@ -1,6 +1,7 @@
 import { ACCENTS } from "../data/presets";
 import type { Design, Profile } from "../types";
 import { renderMedicalCard } from "./card";
+import { formatReviewDate } from "./format";
 import { FONT_STACK, applyFont } from "./render";
 
 /** A4 at 300 dpi. Eight wallet cards, cut marks, nothing to scale by hand. */
@@ -9,6 +10,13 @@ export const SHEET_H = 3508;
 
 const CARD_W = 1012; // 85.6 mm at 300 dpi
 const CARD_H = 638; // 54 mm at 300 dpi
+
+/** The sheet is drawn at 300 dpi, so a printed millimetre is 300 / 25.4 px. */
+export const SHEET_DPI = 300;
+export const MM = SHEET_DPI / 25.4;
+/** A printed ruler the user can hold against a real one. */
+export const SCALE_BAR_MM = 50;
+export const SCALE_BAR_PX = Math.round(SCALE_BAR_MM * MM);
 const MARGIN = 112;
 const GAP_X = 120;
 const GAP_Y = 88;
@@ -76,8 +84,17 @@ export function renderPrintSheet(
     200,
   );
 
+  const reviewed = profile.reviewedAt ? `Reviewed ${formatReviewDate(profile.reviewedAt)}` : "";
+  applyFont(ctx, 24, 600, FONT_STACK);
+  ctx.fillStyle = "#635E56";
+  ctx.fillText(
+    [reviewed, "Print at 100% — turn off “fit to page”."].filter(Boolean).join("  ·  "),
+    MARGIN,
+    238,
+  );
+
   ctx.fillStyle = accent;
-  ctx.fillRect(MARGIN, 236, 132, 9);
+  ctx.fillRect(MARGIN, 268, 132, 9);
 
   // One render, eight copies: the cards are identical by definition.
   const card = document.createElement("canvas");
@@ -91,6 +108,21 @@ export function renderPrintSheet(
       ctx.drawImage(card, x, y, CARD_W, CARD_H);
     }
   }
+
+  // A ruler on the sheet, because a browser that scales the page to fit is
+  // the quiet way a credit-card-sized card stops being one.
+  const scaleY = TOP + 4 * CARD_H + 3 * GAP_Y - 14;
+  ctx.fillStyle = "#12161B";
+  ctx.fillRect(MARGIN, scaleY, SCALE_BAR_PX, 5);
+  ctx.fillRect(MARGIN, scaleY - 14, 3, 19);
+  ctx.fillRect(MARGIN + SCALE_BAR_PX - 3, scaleY - 14, 3, 19);
+  applyFont(ctx, 21, 600, FONT_STACK);
+  ctx.fillStyle = "#635E56";
+  ctx.fillText(
+    "50 mm · measure this bar to check the print scale",
+    MARGIN + SCALE_BAR_PX + 26,
+    scaleY + 8,
+  );
 
   const footerY = TOP + 4 * CARD_H + 3 * GAP_Y + 74;
   ctx.fillStyle = "rgba(18,22,27,0.14)";

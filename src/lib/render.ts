@@ -1,6 +1,6 @@
 import { ACCENTS } from "../data/presets";
 import type { Design, Profile, Surface } from "../types";
-import { formatBirthday, joinNonEmpty } from "./format";
+import { formatBirthday, formatReviewDate, joinNonEmpty } from "./format";
 import { buildQrText } from "./nfc";
 import { drawQr } from "./qr";
 
@@ -264,6 +264,8 @@ export interface LockContent {
   note: string;
   contacts: { name: string; relation: string; phone: string }[];
   footer: string;
+  /** The date the record was last checked, e.g. "7 Dec 2026". Empty when unset. */
+  reviewed: string;
 }
 
 export function buildContent(profile: Profile, design: Design): LockContent {
@@ -319,6 +321,7 @@ export function buildContent(profile: Profile, design: Design): LockContent {
     footer: design.showFooter
       ? profile.footerNote.trim() || "Emergency lock screen · not a medical device"
       : "",
+    reviewed: profile.reviewedAt ? formatReviewDate(profile.reviewedAt) : "",
   };
 }
 
@@ -801,6 +804,7 @@ function qrBlock(ctx: Ctx, c: LockContent, pal: Palette, unit: number, width: nu
 function footerBlock(
   ctx: Ctx,
   text: string,
+  reviewed: string,
   pal: Palette,
   unit: number,
   width: number,
@@ -813,16 +817,36 @@ function footerBlock(
       ctx.fillRect(0, y, width, lineH);
     },
   };
-  const label = textItem(ctx, text.toUpperCase(), {
-    maxWidth: width,
-    size: 8.5 * unit,
-    weight: 600,
-    color: pal.muted,
-    tracking: 1.1 * unit,
-    lineHeight: 1.5,
-    maxLines: 1,
-  });
-  return stack([rule, gapItem(8 * unit), label]);
+  const items: Item[] = [rule, gapItem(8 * unit)];
+  if (text) {
+    items.push(
+      textItem(ctx, text.toUpperCase(), {
+        maxWidth: width,
+        size: 8.5 * unit,
+        weight: 600,
+        color: pal.muted,
+        tracking: 1.1 * unit,
+        lineHeight: 1.5,
+        maxLines: 1,
+      }),
+    );
+  }
+  // A dose nobody has confirmed in a year is worth a date, not a guess.
+  if (reviewed) {
+    if (text) items.push(gapItem(3 * unit));
+    items.push(
+      textItem(ctx, `Reviewed ${reviewed}`, {
+        maxWidth: width,
+        size: 8 * unit,
+        weight: 600,
+        color: pal.muted,
+        tracking: 1 * unit,
+        lineHeight: 1.4,
+        maxLines: 1,
+      }),
+    );
+  }
+  return stack(items);
 }
 
 export function buildCardFlow(
@@ -929,8 +953,8 @@ export function buildCardFlow(
     block(qrBlock(ctx, c, pal, unit, width), 14);
   }
 
-  if (parts.footer && c.footer) {
-    block(footerBlock(ctx, c.footer, pal, unit, width), 14);
+  if (parts.footer && (c.footer || c.reviewed)) {
+    block(footerBlock(ctx, c.footer, c.reviewed, pal, unit, width), 14);
   }
 
   return stack(items);
@@ -1505,4 +1529,25 @@ export function renderLockScreen(
   }
 
   return sampled.report;
+}
+
+/**
+ * The record as sentences, for the screen-reader copy under the canvas and for
+ * anyone who copies the text out. A canvas alone says nothing to a reader.
+ */
+export function recordFacts(c: LockContent): string {
+  const lines = [
+    c.alertTitle ? `Rule: ${c.alertTitle}.` : "",
+    c.alertBody,
+    c.alertTitleAlt ? `${c.altLanguage || "Second language"}: ${c.alertTitleAlt}.` : "",
+    c.alertBodyAlt,
+    ...c.rows.map((row) => `${row.label}: ${row.value}.`),
+    c.note,
+    ...c.contacts.map((person) =>
+      `Contact: ${[person.name, person.relation, person.phone].filter(Boolean).join(", ")}.`,
+    ),
+    c.reviewed ? `Reviewed ${c.reviewed}.` : "",
+    c.footer,
+  ];
+  return lines.map((line) => line.trim()).filter(Boolean).join(" ");
 }
