@@ -348,4 +348,19 @@ export function renderMedicalCard(
     },
   );
   footer.draw(604);
+
+  // The card is the copy that lives in a wallet for years; it has to say when
+  // the doses on it were last confirmed.
+  if (content.reviewed) {
+    const reviewed = textItem(ctx, `REVIEWED ${content.reviewed.toUpperCase()}`, {
+      x: 48,
+      maxWidth: CARD_W - 96,
+      size: 11,
+      weight: 700,
+      color: muted,
+      tracking: 1.2,
+      maxLines: 1,
+    });
+    reviewed.draw(620);
+  }
 }

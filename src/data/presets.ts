@@ -131,6 +131,8 @@ export const DEFAULT_PROFILE: Profile = {
   doctorPhone: "",
 
   footerNote: "",
+
+  reviewedAt: "",
 };
 
 export const DEFAULT_DESIGN: Design = {
@@ -196,6 +198,8 @@ export const SAMPLE_PROFILE: Profile = {
   doctorPhone: "+1 415 555 0199",
 
   footerNote: "Type 1 since 2006 · insulin pump trained",
+
+  reviewedAt: "2026-11-14",
 };
 
 export const WALLPAPERS = [

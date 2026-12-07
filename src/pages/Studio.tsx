@@ -27,14 +27,16 @@ import {
   outputSize,
 } from "../data/presets";
 import { renderMedicalCard } from "../lib/card";
+import { recordWarnings } from "../lib/checks";
 import { canShareFiles, downloadBlob, downloadCanvas, shareCanvas } from "../lib/download";
 import { renderPrintSheet } from "../lib/print";
-import { formatBytes, slug, uid } from "../lib/format";
+import { formatBytes, formatReviewDate, slug, uid } from "../lib/format";
+import { reviewAgeLabel, reviewState } from "../lib/freshness";
 import { useWallpaper } from "../lib/hooks";
 import {
-  buildNfcPayload,
   checkNfcSupport,
   measurePayload,
+  planNfcPayload,
   readMedicalTag,
   writeMedicalTag,
 } from "../lib/nfc";
@@ -49,7 +51,15 @@ import {
   serializeState,
 } from "../lib/storage";
 import { navigate } from "../router";
-import type { AccentId, AppState, Contact, Design, Profile, TemplateId } from "../types";
+import type {
+  AccentId,
+  AppState,
+  Contact,
+  Design,
+  Profile,
+  SavedRecord,
+  TemplateId,
+} from "../types";
 
 const SECTIONS = [
   { id: "identity", n: "01", label: "Identity" },
@@ -76,7 +86,9 @@ export function Studio() {
   const fileRef = useRef<HTMLInputElement>(null);
   const toastTimer = useRef<number | null>(null);
 
-  const { profile, design, nfc } = state;
+  const { profile, design, nfc, records, drill } = state;
+  const review = reviewState(profile.reviewedAt);
+  const warnings = recordWarnings(profile);
   const image = useWallpaper(design.wallpaperSrc);
   const out = outputSize(design);
   const preset = deviceById(design.device);
@@ -237,18 +249,61 @@ export function Studio() {
     }
   };
 
+  /* ---------- other people, and the stranger test ---------- */
+
+  const keepRecord = () => {
+    const label = profile.fullName.trim() || "Untitled record";
+    setState((s) => ({
+      ...s,
+      records: [...s.records.slice(-7), { id: uid(), label, profile: { ...s.profile } }],
+    }));
+    showToast("Record kept in this browser. Switch to it from Other people.");
+  };
+
+  const switchRecord = (id: string) => {
+    setState((s) => {
+      const record = s.records.find((r) => r.id === id);
+      if (!record) return s;
+      const current: SavedRecord = {
+        id: uid(),
+        label: s.profile.fullName.trim() || "Untitled record",
+        profile: s.profile,
+      };
+      return {
+        ...s,
+        profile: record.profile,
+        records: [...s.records.filter((r) => r.id !== id), current],
+      };
+    });
+    showToast("Switched record. The one you were editing is kept in the list.");
+  };
+
+  const removeRecord = (id: string) => {
+    setState((s) => ({ ...s, records: s.records.filter((r) => r.id !== id) }));
+  };
+
+  const setDrill = (result: "pass" | "needs-work") =>
+    setState((s) => ({
+      ...s,
+      drill: { at: new Date().toISOString().slice(0, 10), result },
+    }));
+
   /* ---------- NFC ---------- */
 
   const support = useMemo(() => checkNfcSupport(), []);
-  const payload = useMemo(() => buildNfcPayload(profile, nfc), [profile, nfc]);
+  const plan = useMemo(() => planNfcPayload(profile, nfc), [profile, nfc]);
+  const payload = useMemo(() => ({ text: plan.text }), [plan.text]);
   const metrics = useMemo(() => measurePayload(payload, nfc), [payload, nfc]);
   const [nfcBusy, setNfcBusy] = useState<null | "write" | "read">(null);
   const [nfcStatus, setNfcStatus] = useState("");
   const [nfcError, setNfcError] = useState<string | null>(null);
   const [verified, setVerified] = useState<string | null>(null);
+  const [writeConfirmed, setWriteConfirmed] = useState(false);
 
   const fits = metrics.total <= metrics.capacity;
-  const canWrite = support.supported && fits;
+  // A tag is written once and then lives in a wallet; the summary above is the
+  // only chance to notice what it will not say.
+  const canWrite = support.supported && fits && writeConfirmed;
 
   const handleWrite = async () => {
     setNfcBusy("write");
@@ -256,6 +311,7 @@ export function Studio() {
     setVerified(null);
     try {
       await writeMedicalTag(payload, setNfcStatus);
+      setWriteConfirmed(false);
       showToast("Tag written. Verify it before the tag goes in your wallet.");
     } catch (err) {
       setNfcError(
@@ -398,6 +454,27 @@ export function Studio() {
 
       <div className="studio__grid">
         <main className="studio__form">
+          {review === "stale" || review === "unset" || warnings.length ? (
+            <div className="studio__alerts">
+              {review === "stale" ? (
+                <Notice tone="warn" title={`This record is ${reviewAgeLabel(profile.reviewedAt)}.`}>
+                  Last checked {formatReviewDate(profile.reviewedAt)}. Doses change: go through the
+                  insulin and the contacts, then set today as the review date.
+                </Notice>
+              ) : null}
+              {review === "unset" ? (
+                <Notice tone="warn" title="No review date yet.">
+                  Nothing on this record says when it was last checked. A date is the difference
+                  between a record someone confirmed and one nobody has looked at since.
+                </Notice>
+              ) : null}
+              {warnings.map((warning) => (
+                <Notice key={warning.key} tone={warning.tone === "warn" ? "warn" : "info"}>
+                  {warning.text}
+                </Notice>
+              ))}
+            </div>
+          ) : null}
           <SectionCard
             id="identity"
             n="01"
@@ -498,6 +575,26 @@ export function Studio() {
                 </div>
                 <span className="field__hint">
                   Fill the fields a responder would actually read.
+                </span>
+              </div>
+            </div>
+            <div className="row row--2">
+              <TextField
+                label="Last reviewed"
+                value={profile.reviewedAt}
+                onChange={(v) => setProfile({ reviewedAt: v })}
+                type="date"
+                hint="Printed on the lock screen, the wallet card and the tag. After twelve months the studio asks you to check the doses again."
+              />
+              <div className="field">
+                <span className="field__label">Record age</span>
+                <div className="readout">
+                  <strong>{reviewAgeLabel(profile.reviewedAt)}</strong>
+                </div>
+                <span className="field__hint">
+                  {review === "stale"
+                    ? "Old enough that a dose may have changed. Check it before printing again."
+                    : "A recent date is the difference between a record and a guess."}
                 </span>
               </div>
             </div>
@@ -1099,6 +1196,86 @@ export function Studio() {
               </Notice>
             </Group>
 
+            <Group
+              title="The 60-second stranger test"
+              hint="Hand the locked phone to someone who has never seen this record. Say nothing, and time them."
+            >
+              <ol className="drill-steps">
+                <li>“You find me like this. What do you do?”</li>
+                <li>They read the rule out loud in under ten seconds.</li>
+                <li>They find one phone number and start dialling it.</li>
+                <li>They say whether to give insulin — and the answer is no.</li>
+              </ol>
+              <div className="mini-actions">
+                <button
+                  className="btn btn--ghost btn--sm"
+                  type="button"
+                  onClick={() => setDrill("pass")}
+                >
+                  <Icon name="check" size={16} /> Passed
+                </button>
+                <button
+                  className="btn btn--ghost btn--sm"
+                  type="button"
+                  onClick={() => setDrill("needs-work")}
+                >
+                  Needs work
+                </button>
+              </div>
+              <p className="fineprint">
+                {drill
+                  ? `Last run ${formatReviewDate(drill.at)} — ${
+                      drill.result === "pass"
+                        ? "passed."
+                        : "needs work. Shorten the headline and try someone else."
+                    }`
+                  : "Not run yet. It is the only test that measures the record rather than the design."}
+              </p>
+            </Group>
+
+            <Group
+              title="Other people"
+              hint="Records for the rest of the household. One is active at a time; the others wait here, in this browser."
+            >
+              <div className="mini-actions">
+                <button className="btn btn--ghost btn--sm" type="button" onClick={keepRecord}>
+                  Keep a copy of this record
+                </button>
+              </div>
+              {records.length ? (
+                <ul className="record-list">
+                  {records.map((record) => (
+                    <li key={record.id}>
+                      <span className="record-list__name">{record.label}</span>
+                      <span className="record-list__meta">
+                        {record.profile.basalName || "no basal"} ·{" "}
+                        {reviewAgeLabel(record.profile.reviewedAt)}
+                      </span>
+                      <button
+                        className="btn btn--ghost btn--xs"
+                        type="button"
+                        onClick={() => switchRecord(record.id)}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        className="btn btn--ghost btn--xs"
+                        type="button"
+                        onClick={() => removeRecord(record.id)}
+                      >
+                        Remove
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="fineprint">
+                  Only this record is stored. A second one stays on this device and is never
+                  uploaded.
+                </p>
+              )}
+            </Group>
+
             <div className="nfc-panel">
               <div className="nfc-panel__head">
                 <span className="nfc-panel__title">
@@ -1119,7 +1296,10 @@ export function Studio() {
                     key={tag.id}
                     type="button"
                     className={`tag-option${nfc.tag === tag.id ? " is-active" : ""}`}
-                    onClick={() => setNfc({ tag: tag.id })}
+                    onClick={() => {
+                      setNfc({ tag: tag.id });
+                      setWriteConfirmed(false);
+                    }}
                     aria-pressed={nfc.tag === tag.id}
                   >
                     <span className="tag-option__name">{tag.name}</span>
@@ -1136,7 +1316,10 @@ export function Studio() {
                 label="Clinical detail"
                 hint="Other medication, conditions and the clinician — added when the tag still has room. Allergies are always attempted first."
                 checked={nfc.includeClinical}
-                onChange={(checked) => setNfc({ includeClinical: checked })}
+                onChange={(checked) => {
+                  setNfc({ includeClinical: checked });
+                  setWriteConfirmed(false);
+                }}
               />
 
               <div className="payload">
@@ -1158,10 +1341,30 @@ export function Studio() {
                   <span>{payload.text.split("\n").length} lines · text/plain</span>
                 </div>
               </div>
+              <div className="payload__plan">
+                <p className="payload__label">On this tag ({plan.included.length})</p>
+                <ul className="payload__lines">
+                  {plan.included.map((line) => (
+                    <li key={line.key}>{line.label}</li>
+                  ))}
+                </ul>
+                {plan.dropped.length ? (
+                  <>
+                    <p className="payload__label">Left out ({plan.dropped.length})</p>
+                    <ul className="payload__lines is-dropped">
+                      {plan.dropped.map((line) => (
+                        <li key={line.key}>{line.label}</li>
+                      ))}
+                    </ul>
+                  </>
+                ) : (
+                  <p className="payload__label">Everything in the record fits this tag.</p>
+                )}
+              </div>
               <p className="fineprint">
-                The tag is filled in priority order — the rule, the insulins and two contacts first —
-                and stops before it overflows. Everything that does not fit still lives on the
-                wallpaper.
+                The tag is filled in priority order: the rule, the insulins and two contacts first,
+                then the rest until the next line no longer fits. What is listed as left out is on
+                the wallpaper and the card, but not on the tag.
               </p>
 
               {!fits ? (
@@ -1170,6 +1373,24 @@ export function Studio() {
                   record.
                 </Notice>
               ) : null}
+
+              <label className="confirm">
+                <input
+                  type="checkbox"
+                  checked={writeConfirmed}
+                  onChange={(event) => setWriteConfirmed(event.target.checked)}
+                />
+                <span>
+                  I have read what this tag will and will not contain
+                  {plan.dropped.length
+                    ? " — " +
+                      plan.dropped.length +
+                      (plan.dropped.length === 1 ? " line" : " lines") +
+                      " left out"
+                    : ""}
+                  .
+                </span>
+              </label>
 
               <div className="export-actions">
                 <button

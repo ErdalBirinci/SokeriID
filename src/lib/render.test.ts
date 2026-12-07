@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_DESIGN, SAMPLE_PROFILE } from "../data/presets";
-import { buildContent, contrastRatio, splitBarLines } from "./render";
+import { buildContent, contrastRatio, recordFacts, splitBarLines } from "./render";
 
 describe("contrast", () => {
   it("returns the WCAG extremes", () => {
@@ -94,5 +94,25 @@ describe("the second language", () => {
       ),
     );
     expect(withoutAlt).toEqual(["TYPE 1 DIABETES  ·  NO INSULIN IF UNCONSCIOUS"]);
+  });
+});
+
+describe("the review date", () => {
+  it("travels with the record into every output", () => {
+    expect(buildContent(SAMPLE_PROFILE, DEFAULT_DESIGN).reviewed).toBe("14 Nov 2026");
+    expect(buildContent({ ...SAMPLE_PROFILE, reviewedAt: "" }, DEFAULT_DESIGN).reviewed).toBe("");
+  });
+
+  it("is in the words the canvas cannot show", () => {
+    const facts = recordFacts(buildContent(SAMPLE_PROFILE, DEFAULT_DESIGN));
+    expect(facts).toContain("Rule: NO INSULIN IF UNCONSCIOUS.");
+    expect(facts).toContain("BASAL: Tresiba · 16 u at 22:00.");
+    expect(facts).toContain("Contact: Nora Ellison, partner, +1 415 555 0142.");
+    expect(facts).toContain("Reviewed 14 Nov 2026.");
+  });
+
+  it("stays out of those words when there is no date", () => {
+    const facts = recordFacts(buildContent({ ...SAMPLE_PROFILE, reviewedAt: "" }, DEFAULT_DESIGN));
+    expect(facts).not.toContain("Reviewed");
   });
 });

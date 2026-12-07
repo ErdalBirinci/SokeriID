@@ -24,6 +24,11 @@ export function formatBirthday(value: string): string {
   return `${Number(d)} ${month} ${y}`;
 }
 
+/** A review date (YYYY-MM-DD) the way it is printed: "7 Dec 2026". */
+export function formatReviewDate(value: string): string {
+  return formatBirthday(value);
+}
+
 export function joinNonEmpty(parts: (string | false | undefined | null)[], separator = " · "): string {
   return parts
     .map((p) => (typeof p === "string" ? p.trim() : ""))

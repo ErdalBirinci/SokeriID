@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SAMPLE_PROFILE, TAGS } from "../data/presets";
-import { buildNfcPayload, buildQrText, measurePayload } from "./nfc";
+import { buildNfcPayload, buildQrText, measurePayload, planNfcPayload } from "./nfc";
 import type { NfcSettings, TagId } from "../types";
 
 const settings = (tag: TagId, includeClinical = true): NfcSettings => ({ tag, includeClinical });
@@ -112,5 +112,30 @@ describe("the optional queue", () => {
     const small = buildNfcPayload(SAMPLE_PROFILE, settings("ntag215")).text.split("\n");
     const large = buildNfcPayload(SAMPLE_PROFILE, settings("ntag216")).text.split("\n");
     expect(large.slice(0, small.length)).toEqual(small);
+  });
+});
+
+describe("what the tag leaves out", () => {
+  it("partitions the record into written and left-out lines", () => {
+    const plan = planNfcPayload(SAMPLE_PROFILE, settings("ntag215"));
+    expect(plan.text.split("\n")).toEqual(plan.included.map((line) => line.text));
+    const large = planNfcPayload(SAMPLE_PROFILE, settings("ntag216"));
+    expect(plan.included.length + plan.dropped.length).toBe(
+      large.included.length + large.dropped.length,
+    );
+    expect(plan.coreFits).toBe(true);
+    expect(planNfcPayload(SAMPLE_PROFILE, settings("ntag213")).coreFits).toBe(false);
+  });
+
+  it("never lists a dropped line among the ones it wrote", () => {
+    const plan = planNfcPayload(SAMPLE_PROFILE, settings("ntag215"));
+    expect(plan.dropped.length).toBeGreaterThan(0);
+    for (const line of plan.dropped) expect(plan.text).not.toContain(line.text);
+  });
+
+  it("carries the review date on the tag", () => {
+    expect(buildNfcPayload(SAMPLE_PROFILE, settings("ntag216")).text).toContain(
+      "REVIEWED: 14 Nov 2026",
+    );
   });
 });

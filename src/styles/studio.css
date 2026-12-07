@@ -1084,3 +1084,82 @@
     flex: 1 1 100%;
   }
 }
+
+/* Review state, the tag's own inventory, the household list and the drill. */
+.studio__alerts {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.drill-steps {
+  margin: 0 0 12px;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink-2, #635e56);
+}
+
+.record-list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.record-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line, rgba(0, 0, 0, 0.12));
+  border-radius: 12px;
+}
+
+.record-list__name {
+  font-weight: 600;
+}
+
+.record-list__meta {
+  flex: 1;
+  min-width: 120px;
+  font-size: 12.5px;
+  color: var(--ink-3, #6f6a62);
+}
+
+.payload__plan {
+  display: grid;
+  gap: 4px;
+  margin-top: 12px;
+}
+
+.payload__lines {
+  margin: 0 0 6px;
+  padding-left: 18px;
+  display: grid;
+  gap: 2px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink-2, #635e56);
+}
+
+.payload__lines.is-dropped {
+  opacity: 0.72;
+}
+
+.confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 14px 0 4px;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.confirm input {
+  margin-top: 2px;
+}
