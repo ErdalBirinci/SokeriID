@@ -1028,6 +1028,19 @@ function drawSignal(
   ctx.restore();
 }
 
+/**
+ * The accent bar's lines: the rule in capitals, then the same rule in the
+ * reader's other language when one is filled in. Two lines rather than one
+ * long one, so neither headline has to shrink to fit.
+ */
+export function splitBarLines(c: LockContent): string[] {
+  const lines = [[c.chip, c.alertTitle].filter(Boolean).join("  ·  ")];
+  if (c.alertTitleAlt) {
+    lines.push(c.altLanguage ? `${c.altLanguage} · ${c.alertTitleAlt}` : c.alertTitleAlt);
+  }
+  return lines;
+}
+
 function drawSplit(
   ctx: Ctx,
   c: LockContent,
@@ -1051,14 +1064,21 @@ function drawSplit(
   ctx.fill();
   ctx.restore();
 
-  const barText = fittedLine(ctx, `${c.chip}  ·  ${c.alertTitle}`, {
-    x: margin + 16 * unit,
-    maxWidth: cardW - 32 * unit,
-    size: 10.5 * unit,
-    weight: 800,
-    color: pal.onAccent,
-    tracking: 1.1 * unit,
+  const barItems: Item[] = [];
+  splitBarLines(c).forEach((line, index) => {
+    if (index) barItems.push(gapItem(3 * unit));
+    barItems.push(
+      fittedLine(ctx, line, {
+        x: margin + 16 * unit,
+        maxWidth: cardW - 32 * unit,
+        size: (index ? 9 : 10.5) * unit,
+        weight: 800,
+        color: pal.onAccent,
+        tracking: 1.1 * unit,
+      }),
+    );
   });
+  const barText = stack(barItems);
   barText.draw(top + (barH - barText.h) / 2);
 
   const pad = 20 * unit;

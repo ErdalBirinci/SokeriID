@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_DESIGN, SAMPLE_PROFILE } from "../data/presets";
-import { buildContent, contrastRatio } from "./render";
+import { buildContent, contrastRatio, splitBarLines } from "./render";
 
 describe("contrast", () => {
   it("returns the WCAG extremes", () => {
@@ -78,5 +78,21 @@ describe("the second language", () => {
 
   it("is not part of the profile the app ships as a default", () => {
     expect(SAMPLE_PROFILE.alertTitleAlt.trim()).not.toBe("");
+  });
+
+  it("carries both headlines on the Split accent bar", () => {
+    const withAlt = splitBarLines(buildContent(SAMPLE_PROFILE, DEFAULT_DESIGN));
+    expect(withAlt).toEqual([
+      "TYPE 1 DIABETES  ·  NO INSULIN IF UNCONSCIOUS",
+      "Türkçe · BİLİNCİN KAPALIYSA İNSÜLİN VERME",
+    ]);
+
+    const withoutAlt = splitBarLines(
+      buildContent(
+        { ...SAMPLE_PROFILE, altLanguage: "", alertTitleAlt: "", alertBodyAlt: "" },
+        DEFAULT_DESIGN,
+      ),
+    );
+    expect(withoutAlt).toEqual(["TYPE 1 DIABETES  ·  NO INSULIN IF UNCONSCIOUS"]);
   });
 });
