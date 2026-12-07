@@ -1071,7 +1071,7 @@ function drawSplit(
       fittedLine(ctx, line, {
         x: margin + 16 * unit,
         maxWidth: cardW - 32 * unit,
-        size: (index ? 9 : 10.5) * unit,
+        size: 10.5 * unit,
         weight: 800,
         color: pal.onAccent,
         tracking: 1.1 * unit,
