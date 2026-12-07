@@ -150,9 +150,37 @@ export function renderMedicalCard(
         maxLines: 3,
       })
     : null;
-  const alertInner = stack(
-    alertBody ? [alertTitle, { h: 6, draw: () => {} } as Item, alertBody] : [alertTitle],
-  );
+  const alertItems: Item[] = [alertTitle];
+  if (alertBody) alertItems.push({ h: 6, draw: () => {} } as Item, alertBody);
+
+  // A second language only earns its space when a stranger might not read the
+  // first one; the label says which language follows.
+  // A wallet card is 638 px tall and has room for three facts, so the second
+  // language gets one line here: the label and the headline together. The body
+  // lives on the lock screen and the tag, where there is space for it.
+  if (content.alertTitleAlt) {
+    alertItems.push({ h: 8, draw: () => {} } as Item);
+    alertItems.push(
+      textItem(
+        ctx,
+        content.altLanguage
+          ? `${content.altLanguage} · ${content.alertTitleAlt}`
+          : content.alertTitleAlt,
+        {
+          x: 38,
+          maxWidth: leftW - 58,
+          size: 13,
+          weight: 800,
+          color: ink,
+          tracking: 0.3,
+          lineHeight: 1.2,
+          maxLines: 1,
+        },
+      ),
+    );
+  }
+
+  const alertInner = stack(alertItems);
   const alertH = alertInner.h + 32;
 
   ctx.save();

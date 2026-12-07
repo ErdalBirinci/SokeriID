@@ -46,6 +46,9 @@ function mergeProfile(value: unknown): Profile {
   return {
     ...DEFAULT_PROFILE,
     ...p,
+    altLanguage: String(p.altLanguage ?? DEFAULT_PROFILE.altLanguage),
+    alertTitleAlt: String(p.alertTitleAlt ?? DEFAULT_PROFILE.alertTitleAlt),
+    alertBodyAlt: String(p.alertBodyAlt ?? DEFAULT_PROFILE.alertBodyAlt),
     contacts: contacts.map((c, i) => ({
       id: c?.id || `c${i}`,
       name: String(c?.name ?? ""),

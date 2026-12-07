@@ -256,6 +256,10 @@ export interface LockContent {
   meta: string;
   alertTitle: string;
   alertBody: string;
+  /** Uppercase label above the second block, e.g. "TÜRKÇE". Empty when unused. */
+  altLanguage: string;
+  alertTitleAlt: string;
+  alertBodyAlt: string;
   rows: { label: string; value: string }[];
   note: string;
   contacts: { name: string; relation: string; phone: string }[];
@@ -306,6 +310,9 @@ export function buildContent(profile: Profile, design: Design): LockContent {
     ]),
     alertTitle: (profile.alertTitle.trim() || "NO INSULIN IF UNCONSCIOUS").toUpperCase(),
     alertBody: profile.alertBody.trim(),
+    altLanguage: profile.altLanguage.trim(),
+    alertTitleAlt: profile.alertTitleAlt.trim(),
+    alertBodyAlt: profile.alertBodyAlt.trim(),
     rows,
     note,
     contacts,
@@ -593,6 +600,55 @@ function alertBlock(
         maxLines: 4,
       }),
     );
+  }
+
+  // The second language sits inside the same panel, under a small label that names
+  // it, so a reader who cannot parse the first block still lands here first.
+  if (c.alertTitleAlt || c.alertBodyAlt) {
+    if (parts.length) parts.push(gapItem(9 * unit));
+    if (c.altLanguage) {
+      parts.push(
+        textItem(ctx, c.altLanguage, {
+          x: innerX,
+          maxWidth: innerW,
+          size: 8.5 * unit,
+          weight: 800,
+          color: pal.muted,
+          tracking: 1.2 * unit,
+          lineHeight: 1.4,
+          maxLines: 1,
+        }),
+        gapItem(3 * unit),
+      );
+    }
+    if (c.alertTitleAlt) {
+      parts.push(
+        textItem(ctx, c.alertTitleAlt, {
+          x: innerX,
+          maxWidth: innerW,
+          size: 13 * unit,
+          weight: 800,
+          color: pal.ink,
+          tracking: 0.3 * unit,
+          lineHeight: 1.2,
+          maxLines: 2,
+        }),
+      );
+    }
+    if (c.alertBodyAlt) {
+      if (c.alertTitleAlt) parts.push(gapItem(4 * unit));
+      parts.push(
+        textItem(ctx, c.alertBodyAlt, {
+          x: innerX,
+          maxWidth: innerW,
+          size: 11 * unit,
+          weight: 500,
+          color: pal.soft,
+          lineHeight: 1.34,
+          maxLines: 3,
+        }),
+      );
+    }
   }
 
   const body = stack(parts);

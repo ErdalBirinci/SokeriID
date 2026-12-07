@@ -45,6 +45,10 @@ export function buildNfcPayload(profile: Profile, nfc: NfcSettings): Payload {
   // Optional lines, most decision-changing first. The payload fills the tag
   // in this order and stops when the next line would overflow.
   const optional: string[] = [];
+  // A stranger who cannot read the first warning needs this one more than they
+  // need the allergy line, so it goes first and survives the smallest usable tag.
+  if (profile.alertTitleAlt.trim()) optional.push(`!! ${profile.alertTitleAlt.trim()}`);
+  if (profile.alertBodyAlt.trim()) optional.push(profile.alertBodyAlt.trim());
   if (profile.allergies.trim()) optional.push(`ALLERGIES: ${profile.allergies.trim()}`);
   if (doctor && nfc.includeClinical) optional.push(`DOCTOR: ${doctor}`);
   if (profile.cgm.trim()) optional.push(`CGM: ${profile.cgm.trim()}`);
@@ -59,7 +63,8 @@ export function buildNfcPayload(profile: Profile, nfc: NfcSettings): Payload {
 
   const lines = [...core];
   for (const line of optional) {
-    if (fitsTag([...lines, line], capacity)) lines.push(line);
+    if (!fitsTag([...lines, line], capacity)) break;
+    lines.push(line);
   }
 
   return { text: lines.join("\n") };
@@ -82,6 +87,7 @@ export function buildQrText(profile: Profile): string {
     profile.fullName.trim() || "Unnamed",
     profile.bloodType.trim() ? `Blood ${profile.bloodType.trim()}` : "",
     `!! ${profile.alertTitle.trim().toUpperCase() || "NO INSULIN IF UNCONSCIOUS"}`,
+    profile.alertTitleAlt.trim() ? `!! ${profile.alertTitleAlt.trim()}` : "",
     basal ? `Basal: ${basal}` : "",
     bolus ? `Bolus: ${bolus}` : "",
     ...phones,

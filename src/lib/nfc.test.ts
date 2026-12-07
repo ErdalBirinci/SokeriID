@@ -70,3 +70,47 @@ describe("QR backup", () => {
     expect(text).not.toContain("+1 415 555 0188");
   });
 });
+
+describe("the second warning on a tag", () => {
+  const profile = {
+    ...SAMPLE_PROFILE,
+    altLanguage: "Türkçe",
+    alertTitleAlt: "Bilincin kapalıysa insülin verme",
+    alertBodyAlt: "Yardım çağır.",
+  };
+
+  it("follows the first warning and still fits the tags that can hold the record", () => {
+    for (const tag of TAGS.filter((t) => t.id !== "ntag213")) {
+      const payload = buildNfcPayload(profile, settings(tag.id));
+      expect(payload.text).toContain("Bilincin kapalıysa insülin verme");
+      expect(measurePayload(payload, settings(tag.id)).total).toBeLessThanOrEqual(tag.capacity);
+    }
+  });
+
+  it("is optional: a tag too small for the whole record still never overflows", () => {
+    const payload = buildNfcPayload(profile, settings("ntag213"));
+    const metrics = measurePayload(payload, settings("ntag213"));
+    // The smallest tag cannot hold the whole record, second warning or not.
+    expect(metrics.total).toBeGreaterThan(metrics.capacity);
+    // An optional line is dropped whole; a line is never cut in half.
+    const kept = payload.text.split("\n");
+    expect(kept.every((line) => line.trim().length > 0)).toBe(true);
+    expect(kept.length).toBeLessThan(
+      buildNfcPayload(profile, settings("ntag216")).text.split("\n").length,
+    );
+  });
+
+  it("puts the second headline in the QR backup only when it is set", () => {
+    expect(buildQrText(profile)).toContain("!! Bilincin kapalıysa insülin verme");
+    const without = buildQrText({ ...SAMPLE_PROFILE, alertTitleAlt: "" });
+    expect(without).not.toContain("!! \n");
+  });
+});
+
+describe("the optional queue", () => {
+  it("drops the tail, never a line in the middle, so a bigger tag is a superset", () => {
+    const small = buildNfcPayload(SAMPLE_PROFILE, settings("ntag215")).text.split("\n");
+    const large = buildNfcPayload(SAMPLE_PROFILE, settings("ntag216")).text.split("\n");
+    expect(large.slice(0, small.length)).toEqual(small);
+  });
+});
