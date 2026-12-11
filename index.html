@@ -20,6 +20,7 @@
       content="SokeriID: a lock screen reading NO INSULIN IF UNCONSCIOUS, beside the headline Your lock screen should speak for you."
     />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://erdalbirinci.github.io/SokeriID/og.jpg" />
     <meta property="og:title" content="SokeriID — Your lock screen should speak for you" />
     <meta
       property="og:description"
@@ -46,5 +47,27 @@
         <a href="https://erdalbirinci.github.io/SokeriLabs/privacy.html">Privacy</a>
       </p>
     </noscript>
+    <a class="sokeri-family" href="https://erdalbirinci.github.io/SokeriLabs/" aria-label="Sokeri Labs home">Sokeri Labs</a>
+    <style>
+      .sokeri-family {
+        position: fixed;
+        left: 12px;
+        bottom: calc(12px + env(safe-area-inset-bottom));
+        z-index: 2147483000;
+        display: inline-flex;
+        align-items: center;
+        min-height: 36px;
+        padding: 0 13px;
+        border-radius: 999px;
+        background: #b3261e;
+        color: #fff;
+        font: 600 12px/1 system-ui, sans-serif;
+        letter-spacing: 0.01em;
+        text-decoration: none;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+      }
+      .sokeri-family:hover { filter: brightness(1.08); }
+      .sokeri-family:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    </style>
   </body>
 </html>
