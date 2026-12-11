@@ -163,7 +163,6 @@ export function Landing() {
             <a href="#nfc">The tag</a>
             <a href="#privacy">Privacy</a>
             <a href="#faq">FAQ</a>
-            <a href="https://erdalbirinci.github.io/SokeriLabs/">Sokeri Labs</a>
           </nav>
           <div className="nav__actions">
             <span className="nav__note">No account needed</span>
