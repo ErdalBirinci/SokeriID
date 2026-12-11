@@ -34,9 +34,60 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/instrument-serif-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <style>
+      .boot-hero {
+        box-sizing: border-box;
+        min-height: 100svh;
+        display: grid;
+        align-content: center;
+        gap: 14px;
+        max-width: 44rem;
+        margin: 0 auto;
+        padding: 48px 24px;
+        background: #f7f4ef;
+        color: #1d211e;
+        font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+      }
+      .boot-kicker {
+        margin: 0;
+        color: #b3261e;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      .boot-hero h1 {
+        margin: 0;
+        font-size: clamp(2.1rem, 6vw, 3.4rem);
+        line-height: 1.05;
+        letter-spacing: -0.03em;
+      }
+      .boot-lede {
+        margin: 0;
+        max-width: 34rem;
+        color: #4c534d;
+        font-size: 1.05rem;
+        line-height: 1.55;
+      }
+      .boot-loading {
+        margin: 6px 0 0;
+        color: #767d76;
+        font-size: 0.85rem;
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot-hero">
+        <p class="boot-kicker">Type 1 diabetes · Emergency lock screen</p>
+        <h1>Your lock screen should speak for you.</h1>
+        <p class="boot-lede">
+          Turn the wallpaper you already use into an emergency medical notice, and write the same record to an
+          offline NFC tag.
+        </p>
+        <p class="boot-loading" role="status">Loading the app…</p>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
       <!-- Without JavaScript the app cannot run at all, so the way back to the family belongs here too. -->
     <noscript>
