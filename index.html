@@ -100,6 +100,9 @@
     </noscript>
     <a class="sokeri-family" href="https://erdalbirinci.github.io/SokeriLabs/" aria-label="Sokeri Labs home">Sokeri Labs</a>
     <style>
+      /* The pill is fixed on wide screens, so the page keeps a matching gap. */
+      body { padding-bottom: calc(48px + env(safe-area-inset-bottom)); }
+
       .sokeri-family {
         position: fixed;
         left: 12px;
@@ -119,6 +122,15 @@
       }
       .sokeri-family:hover { filter: brightness(1.08); }
       .sokeri-family:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+      /* On a phone the pill sits after the app, in the footer, and cannot cover a control. */
+      @media (max-width: 720px) {
+        body { padding-bottom: 0; }
+        .sokeri-family {
+          position: static;
+          margin: 18px auto 28px;
+        }
+      }
     </style>
   </body>
 </html>

@@ -27,7 +27,7 @@ import {
   outputSize,
 } from "../data/presets";
 import { renderMedicalCard } from "../lib/card";
-import { recordWarnings } from "../lib/checks";
+import { exportReadiness, recordWarnings } from "../lib/checks";
 import { canShareFiles, downloadBlob, downloadCanvas, shareCanvas } from "../lib/download";
 import { renderPrintSheet } from "../lib/print";
 import { formatBytes, formatReviewDate, slug, uid } from "../lib/format";
@@ -81,6 +81,9 @@ export function Studio() {
   const [dragging, setDragging] = useState(false);
   const [contrast, setContrast] = useState<ContrastReport | null>(null);
   const [scrubbing, setScrubbing] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(
+    () => typeof window === "undefined" || window.matchMedia("(min-width: 1181px)").matches,
+  );
   const scrubTimer = useRef<number | null>(null);
   const restoreRef = useRef<HTMLInputElement | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -113,6 +116,36 @@ export function Studio() {
     setToast(message);
     if (toastTimer.current) window.clearTimeout(toastTimer.current);
     toastTimer.current = window.setTimeout(() => setToast(null), 3600);
+  };
+
+  const todayValue = () => {
+    const now = new Date();
+    const pad = (value: number) => String(value).padStart(2, "0");
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  };
+
+  /**
+   * A name and one reachable person are the minimum for a record a stranger
+   * can act on. A blocked export explains the gap and moves the cursor there.
+   */
+  const guardExport = () => {
+    const readiness = exportReadiness(profile);
+    if (readiness.ready) return true;
+    const nameMissing = readiness.missing.includes("name");
+    showToast(
+      nameMissing
+        ? "Add your name before exporting — a record with no name cannot identify you."
+        : "Add one emergency contact phone before exporting — a stranger needs someone to call.",
+    );
+    if (nameMissing) {
+      document.getElementById("identity")?.scrollIntoView({ block: "start" });
+      window.setTimeout(() => document.getElementById("full-name")?.focus(), 320);
+      return false;
+    }
+    if (profile.contacts.length === 0) addContact();
+    document.getElementById("contacts")?.scrollIntoView({ block: "start" });
+    window.setTimeout(() => document.getElementById("contact-phone-0")?.focus(), 380);
+    return false;
   };
 
   const setProfile = (patch: Partial<Profile>) =>
@@ -184,6 +217,7 @@ export function Studio() {
   };
 
   const handleDownload = async () => {
+    if (!guardExport()) return;
     setBusy("png");
     try {
       await downloadCanvas(exportCanvas(), filename);
@@ -196,6 +230,7 @@ export function Studio() {
   };
 
   const handleShare = async () => {
+    if (!guardExport()) return;
     setBusy("share");
     try {
       const canvas = exportCanvas();
@@ -210,6 +245,7 @@ export function Studio() {
   };
 
   const handleCard = async () => {
+    if (!guardExport()) return;
     setBusy("card");
     try {
       const canvas = document.createElement("canvas");
@@ -222,6 +258,7 @@ export function Studio() {
   };
 
   const handlePrint = async () => {
+    if (!guardExport()) return;
     setBusy("print");
     try {
       const canvas = document.createElement("canvas");
@@ -436,10 +473,10 @@ export function Studio() {
           <button className="btn btn--ghost btn--sm" type="button" onClick={() => navigate("/")}>
             Landing page
           </button>
-          <button className="btn btn--primary btn--sm" type="button" onClick={handleDownload}>
+          <a className="btn btn--primary btn--sm" href="#export">
             <Icon name="download" size={16} />
-            Download
-          </button>
+            Export
+          </a>
         </div>
       </header>
 
@@ -454,18 +491,90 @@ export function Studio() {
 
       <div className="studio__grid">
         <main className="studio__form">
+          <header className="studio__intro">
+            <p className="studio__kicker">SokeriID · Emergency record</p>
+            <h1>Build the record a stranger reads.</h1>
+            <p className="studio__lede">
+              Start with a name and one person to call. Everything else is optional, stays in this
+              browser, and becomes a lock screen, a wallet card and an offline tag when you export.
+            </p>
+            <div className="studio__start">
+              <button
+                className="btn btn--primary btn--sm"
+                type="button"
+                onClick={() => {
+                  setState((s) => ({ ...s, profile: { ...SAMPLE_PROFILE } }));
+                  showToast("Example record loaded — replace every field with your own.");
+                  document.getElementById("identity")?.scrollIntoView({ block: "start" });
+                }}
+              >
+                Load example
+              </button>
+              <button
+                className="btn btn--ghost btn--sm"
+                type="button"
+                onClick={() => {
+                  if (profile.fullName.trim() && !window.confirm("Start a blank record? The current one is stored only in this browser.")) return;
+                  setState(initialState());
+                  showToast("Blank record. Add a name and one contact.");
+                  document.getElementById("identity")?.scrollIntoView({ block: "start" });
+                  window.setTimeout(() => document.getElementById("full-name")?.focus(), 320);
+                }}
+              >
+                Start blank
+              </button>
+              <a className="studio__start-link" href="#identity">
+                Go to the fields <span aria-hidden="true">↓</span>
+              </a>
+            </div>
+          </header>
+
           {review === "stale" || review === "unset" || warnings.length ? (
             <div className="studio__alerts">
               {review === "stale" ? (
                 <Notice tone="warn" title={`This record is ${reviewAgeLabel(profile.reviewedAt)}.`}>
-                  Last checked {formatReviewDate(profile.reviewedAt)}. Doses change: go through the
-                  insulin and the contacts, then set today as the review date.
+                  <p>
+                    Last checked {formatReviewDate(profile.reviewedAt)}. Doses change: go through the
+                    insulin and the contacts, then set today as the review date.
+                  </p>
+                  <div className="notice__actions">
+                    <button
+                      className="btn btn--ghost btn--xs"
+                      type="button"
+                      onClick={() => {
+                        setProfile({ reviewedAt: todayValue() });
+                        showToast("Review date set to today.");
+                      }}
+                    >
+                      Set today
+                    </button>
+                    <a className="notice__link" href="#review-date">
+                      Review the date field
+                    </a>
+                  </div>
                 </Notice>
               ) : null}
               {review === "unset" ? (
                 <Notice tone="warn" title="No review date yet.">
-                  Nothing on this record says when it was last checked. A date is the difference
-                  between a record someone confirmed and one nobody has looked at since.
+                  <p>
+                    Nothing on this record says when it was last checked. A date is the difference
+                    between a record someone confirmed and one nobody has looked at since.
+                  </p>
+                  <div className="notice__actions">
+                    <button
+                      className="btn btn--ghost btn--xs"
+                      type="button"
+                      onClick={() => {
+                        setProfile({ reviewedAt: todayValue() });
+                        showToast("Review date set to today.");
+                      }}
+                    >
+                      Set today
+                    </button>
+                    <a className="notice__link" href="#identity">
+                      Go to identity
+                    </a>
+                  </div>
                 </Notice>
               ) : null}
               {warnings.map((warning) => (
@@ -482,16 +591,6 @@ export function Studio() {
             lead="Only what a stranger needs: who you are and what your body runs on. Nothing here is uploaded."
             aside={
               <div className="mini-actions">
-                <button
-                  className="btn btn--ghost btn--xs"
-                  type="button"
-                  onClick={() => {
-                    setState((s) => ({ ...s, profile: { ...SAMPLE_PROFILE } }));
-                    showToast("Example record loaded — replace every field with your own.");
-                  }}
-                >
-                  Load example
-                </button>
                 <button
                   className="btn btn--ghost btn--xs"
                   type="button"
@@ -529,12 +628,13 @@ export function Studio() {
           >
             <div className="row row--2">
               <TextField
+                id="full-name"
                 label="Full name"
                 value={profile.fullName}
                 onChange={(v) => setProfile({ fullName: v })}
                 placeholder="Maya Ellison"
                 maxLength={48}
-                hint="The name a responder will say out loud."
+                hint="Required before export. The name a responder will say out loud."
               />
               <TextField
                 label="Date of birth"
@@ -580,6 +680,7 @@ export function Studio() {
             </div>
             <div className="row row--2">
               <TextField
+                id="review-date"
                 label="Last reviewed"
                 value={profile.reviewedAt}
                 onChange={(v) => setProfile({ reviewedAt: v })}
@@ -822,6 +923,7 @@ export function Studio() {
                       maxLength={18}
                     />
                     <TextField
+                      id={`contact-phone-${index}`}
                       label="Phone"
                       value={contact.phone}
                       onChange={(v) => updateContact(contact.id, { phone: v })}
@@ -1440,7 +1542,20 @@ export function Studio() {
         </main>
 
         <aside className="studio__preview">
-          <div className="preview">
+          <button
+            className="preview-toggle"
+            type="button"
+            aria-expanded={previewOpen}
+            aria-controls="live-preview"
+            onClick={() => setPreviewOpen((open) => !open)}
+          >
+            <span>Live preview</span>
+            <span className="preview-toggle__meta">
+              {out.width} × {out.height} · {previewOpen ? "Hide" : "Show"}
+            </span>
+          </button>
+          {previewOpen ? (
+          <div className="preview" id="live-preview">
             <div className="preview__head">
               <span className="preview__title">Live preview</span>
               <span className="preview__res">
@@ -1492,15 +1607,17 @@ export function Studio() {
                   <Icon name="clock" size={15} /> Clock
                 </button>
               </div>
-              <button className="btn btn--primary btn--block" type="button" onClick={handleDownload}>
+              <a className="btn btn--primary btn--block" href="#export">
                 <Icon name="download" size={17} />
-                {busy === "png" ? "Rendering…" : "Download wallpaper"}
-              </button>
+                Finish in Export
+              </a>
               <p className="preview__note">
-                Same canvas as the export — what you see is the PNG, minus the clock.
+                Same canvas as the export — what you see is the PNG, minus the clock. Wallpaper,
+                wallet card and tag are exported in step 06.
               </p>
             </div>
           </div>
+          ) : null}
         </aside>
       </div>
 
