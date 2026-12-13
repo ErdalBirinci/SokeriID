@@ -10,6 +10,23 @@ export interface RecordWarning {
 
 const digits = (value: string) => value.replace(/\D/g, "").length;
 
+export interface ExportReadiness {
+  ready: boolean;
+  /** The field that blocks an export, in the order a person fills them. */
+  missing: Array<"name" | "phone">;
+}
+
+/**
+ * A wallpaper with no name and no reachable person is a picture of a form, not
+ * an emergency record. Nothing leaves the studio until both exist.
+ */
+export function exportReadiness(profile: Profile): ExportReadiness {
+  const missing: ExportReadiness["missing"] = [];
+  if (!profile.fullName.trim()) missing.push("name");
+  if (!profile.contacts.some((contact) => digits(contact.phone) >= 6)) missing.push("phone");
+  return { ready: missing.length === 0, missing };
+}
+
 /**
  * Contradictions and gaps inside one record. Nothing here judges the medical
  * content: these are the cases where the record says two things that cannot

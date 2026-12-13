@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SAMPLE_PROFILE } from "../data/presets";
-import { recordWarnings } from "./checks";
+import { exportReadiness, recordWarnings } from "./checks";
 
 const now = new Date(Date.UTC(2026, 11, 7));
 const keys = (profile: typeof SAMPLE_PROFILE) => recordWarnings(profile, now).map((w) => w.key);
@@ -46,5 +46,29 @@ describe("record contradictions", () => {
   it("refuses a review date that has not happened", () => {
     expect(keys({ ...SAMPLE_PROFILE, reviewedAt: "2027-03-01" })).toContain("review-future");
     expect(keys({ ...SAMPLE_PROFILE, reviewedAt: "" })).not.toContain("review-future");
+  });
+});
+
+describe("export readiness", () => {
+  it("blocks an empty record and names every gap", () => {
+    expect(exportReadiness({ ...SAMPLE_PROFILE, fullName: "", contacts: [] })).toEqual({
+      ready: false,
+      missing: ["name", "phone"],
+    });
+  });
+
+  it("blocks a name without a reachable phone", () => {
+    expect(
+      exportReadiness({ ...SAMPLE_PROFILE, contacts: [{ id: "c1", name: "Nora", relation: "partner", phone: "" }] }),
+    ).toEqual({ ready: false, missing: ["phone"] });
+  });
+
+  it("allows a name and one usable phone number", () => {
+    expect(
+      exportReadiness({
+        ...SAMPLE_PROFILE,
+        contacts: [{ id: "c1", name: "Nora", relation: "partner", phone: "+1 415 555 0142" }],
+      }),
+    ).toEqual({ ready: true, missing: [] });
   });
 });
